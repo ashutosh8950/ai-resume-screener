@@ -2,11 +2,11 @@
 
 # AI Resume Screener
 
-Compare a resume with a job description using local semantic embeddings, requirement-level evidence, skill coverage, keyword matching, and TF-IDF. The app is deployed on Render's free tier and also runs locally; analysis does not require an API key, with Gemini available optionally.
+Compare a resume with a job description using local semantic embeddings, requirement-level evidence, skill coverage, keyword matching, and TF-IDF. The app runs locally; analysis does not require an API key, with Gemini available optionally.
 
-[Production demo](https://ai-resume-screener-w6h3.onrender.com)
+[Live demo](https://ai-resume-screener-w6h3.onrender.com)
 
-The Render free-tier instance may take 1-2 minutes to wake up after idle on its first request.
+Deployed on Render's free tier (memory use on the 512 MB tier is not benchmarked in this repo). The instance may sleep when idle and take 1-2 minutes to wake.
 
 Gemini suggestions are optional. Add a free Gemini API key in the sidebar for the current session; without a key, rule-based suggestions are available every time. A `GEMINI_API_KEY` environment variable is also supported.
 
@@ -15,11 +15,11 @@ Gemini suggestions are optional. Add a free Gemini API key in the sidebar for th
 - **Free semantic embeddings:** FastEmbed runs the lite MiniLM profile locally through ONNX Runtime, without a paid embedding API.
 - **Requirement-to-evidence matching:** requirements are classified into Strong, Partial, and Gaps tables with the best matching resume evidence and match rationale.
 - **Skill-gap analysis:** see required technical skills found in the resume and skills that appear to be missing.
-- **Suggestions that always work:** deterministic rule-based suggestions are the default and remain available when Gemini is not configured or a request fails. Optional Gemini suggestions use a key provided per session.
+- **Rule-based suggestions by default:** deterministic suggestions are available without Gemini and remain the fallback when a Gemini request fails. Optional Gemini suggestions use a key provided per session.
 - **Batch Mode:** use one resume, pasted or uploaded once, against 2 to 6 job descriptions. The app ranks the jobs by overall score and shows a skill comparison and deeper skill-gap view for the best match.
 - **Bulk Resumes:** upload up to 10 PDF resumes (5 MB each) against one job description to get a ranked table with overall and semantic scores, skill coverage, strong/partial/gap counts, and top missing skills; inspect per-resume evidence details and export CSV with spreadsheet-formula-injection protection.
 - **PDF input:** upload a resume PDF up to the configured size and page limits, or paste resume text.
-- **Memory-safe on Render's free 512 MB tier:** a 192 MB memory guard falls back to skill/keyword/TF-IDF scoring instead of crashing.
+- **Memory-aware embedding fallback:** embeddings are skipped when the configured 192 MB free-memory guard is triggered; skill/keyword/TF-IDF fallback scoring is used.
 
 ### UI
 
@@ -49,6 +49,19 @@ If embeddings are disabled, unavailable, or skipped because of memory pressure, 
 | Technical skill coverage | 50% |
 | Keyword match | 25% |
 | TF-IDF similarity | 25% |
+
+## Evaluation and limitations
+
+- **No labelled evaluation.** The match score uses configured heuristic weights; it is not a probability or measured accuracy. This repo has no labelled resume-to-job benchmark, so accuracy, precision, and recall are not reported.
+- **Weights and thresholds.** The configured weights (0.55 semantic, 0.30 skills, 0.075 keyword, 0.075 TF-IDF) are in `resume_screener/config.py`; their selection rationale is not recorded. `scripts/calibrate.py` contains 27 hand-written requirement/evidence pairs and a procedure for suggesting cosine thresholds from them, but it does not use a held-out set. No saved calibration run ties the configured threshold values to a particular output.
+- **Strong / Moderate / Weak bands** use fixed overall-score cutoffs (65 / 40) in `app.py`. These are not validated hiring thresholds.
+- **Evidence-based means passages.** When semantic matching is active and eligible resume passages exist, requirements are compared with those passages and the UI shows the best passage and cosine score. It does not explain the embedding model's internals.
+- **Resume sections.** Semantic evidence is searched under recognised section headings such as Summary, Skills, or Experience. Text before the first recognised heading is ignored, so a resume with no recognised headings gets no semantic evidence.
+- **Skill coverage** uses 121 technical entries from the fixed vocabulary (133 total entries in `skills.json`, including soft skills). Skills outside the technical vocabulary are not counted; Kafka and GraphQL are absent. A comma-separated requirement such as "Docker, Kubernetes and AWS" currently groups Docker and Kubernetes as alternatives, while AWS remains a separate required group.
+- **Language and files.** There is no language detection or multilingual evaluation; keyword matching and tokenization are English-oriented. Scanned/image-only PDFs are rejected because only selectable text is supported. Default limits are 5 MB, 10 pages, and 20,000 characters.
+- **Gemini (optional).** When a key is provided, Gemini receives a short structured summary containing missing skills, partial requirement text with brief evidence snippets, gap requirement text, and the keyword score. The full resume and job description are not sent.
+- **Tests.** The standard suite reports 90 passed and 1 skipped. The skipped test runs the real BGE model and is opt-in (`RUN_SLOW_TESTS=1`); CI does not set that variable. Fixture analyzer tests use mocked embedding vectors.
+- **Hosting.** The live demo may sleep when idle; waking can take 1-2 minutes.
 
 ## Tech stack
 
@@ -94,7 +107,7 @@ python -m pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-The suite currently has 83 passing tests and 1 skipped.
+The suite currently has 90 passing tests and 1 skipped.
 
 ## Project structure
 
