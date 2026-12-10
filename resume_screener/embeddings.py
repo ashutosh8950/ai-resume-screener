@@ -105,7 +105,7 @@ _SKILL_TERM_PATTERN = re.compile(
     r"(?<![A-Za-z0-9_])(?:" + "|".join(re.escape(term) for term in _SKILL_TERMS) + r")(?![A-Za-z0-9_])",
     re.IGNORECASE,
 )
-_ALTERNATIVE_SEPARATOR = re.compile(r"\s*(?:,\s*(?:or\s*)?|/|\bor\b)\s*", re.IGNORECASE)
+_ALTERNATIVE_SEPARATOR = re.compile(r"\s*(?:(?:,\s*)?\bor\b|/)\s*", re.IGNORECASE)
 _RESUME_LIST_PREFIX = re.compile(
     r"^\s*(languages|developer tools|core skills|skills|technical skills|core competencies|"
     r"frameworks|databases|coursework|tools|technologies|certifications|certification)\s*:\s*(.*)$",
@@ -252,6 +252,12 @@ def _is_heading(line: str) -> tuple[bool, str, bool]:
 
 
 def technical_skill_groups(text: str) -> list[list[str]]:
+    """Group explicit or/slash alternatives; commas and `and` require each skill.
+
+    A comma-separated run becomes one alternative group only when it contains
+    `or`. In mixed expressions, `and` ends that run, so "Python or Java and
+    SQL" becomes [["python", "java"], ["sql"]].
+    """
     example_match = _EXAMPLE_LIST.search(text)
     searchable_text = example_match.group(1) if example_match else text
     matches = []
@@ -261,21 +267,31 @@ def technical_skill_groups(text: str) -> list[list[str]]:
             matches.append((match, skills[0]))
     if not matches:
         return []
-    if example_match:
-        return [list(dict.fromkeys(skill for _, skill in matches))]
-
-    groups = []
-    current = [matches[0][1]]
-    previous_match = matches[0][0]
-    for match, skill in matches[1:]:
+    connectors = []
+    for (previous_match, _), (match, _) in zip(matches, matches[1:]):
         separator = searchable_text[previous_match.end():match.start()]
         if _ALTERNATIVE_SEPARATOR.fullmatch(separator):
-            current.append(skill)
+            connectors.append("alternative")
+        elif re.fullmatch(r"\s*,\s*", separator):
+            connectors.append("comma")
         else:
-            groups.append(list(dict.fromkeys(current)))
-            current = [skill]
-        previous_match = match
-    groups.append(list(dict.fromkeys(current)))
+            connectors.append("required")
+
+    groups = []
+
+    def append_run(start: int, end: int) -> None:
+        run_skills = list(dict.fromkeys(skill for _, skill in matches[start:end + 1]))
+        if any(connector == "alternative" for connector in connectors[start:end]):
+            groups.append(run_skills)
+        else:
+            groups.extend([[skill] for skill in run_skills])
+
+    run_start = 0
+    for index, connector in enumerate(connectors):
+        if connector == "required":
+            append_run(run_start, index)
+            run_start = index + 1
+    append_run(run_start, len(matches) - 1)
     return groups
 
 
@@ -361,7 +377,7 @@ def filter_job_description(job_description: str) -> tuple[list[dict], list[dict]
             example_match = _EXAMPLE_LIST.search(part)
             is_optional = optional_section or section == "education" or bool(example_match)
             if _word_count(part) >= 4 or part_skills or is_optional:
-                examples = technical_skill_groups(part)[0] if example_match and technical_skill_groups(part) else []
+                examples = extract_technical_skills(example_match.group(1)) if example_match else []
                 requirements.append({
                     "text": part,
                     "optional": is_optional,

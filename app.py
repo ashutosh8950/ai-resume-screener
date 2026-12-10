@@ -541,6 +541,7 @@ with tab1:
 
             # Skill gap
             st.markdown('<div class="section-kicker result-reveal reveal-delay-4">Capability map</div><div class="dashboard-heading result-reveal reveal-delay-4">Skill gap analysis</div><p class="dashboard-copy result-reveal reveal-delay-4">See which technical skills are already supported and which ones need stronger evidence.</p>', unsafe_allow_html=True)
+            st.caption("Alternatives written as 'A or B' / 'A/B' count as covered if any one is present.")
             sk1, sk2 = st.columns(2)
             with sk1:
                 tags = " ".join([f"<span class='tag-matched'>{html.escape(s)}</span>" for s in results["matched_skills"]])

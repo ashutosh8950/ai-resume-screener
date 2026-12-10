@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 
 from resume_screener import analyzer as analyzer_module, embeddings
 from resume_screener.analyzer import ResumeAnalyzer
@@ -43,6 +44,22 @@ def test_extract_skills_supports_punctuation_and_aliases():
     assert "javascript" in skills
     assert "machine learning" in skills
     assert "java" not in skills
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Must know Docker, Kubernetes and AWS.", [["docker"], ["kubernetes"], ["aws"]]),
+        ("Experience with AWS, GCP, or Azure", [["aws", "gcp", "azure"]]),
+        ("React/Vue", [["react", "vue"]]),
+        ("Python or Java", [["python", "java"]]),
+        ("Python and SQL", [["python"], ["sql"]]),
+        ("Python, Java", [["python"], ["java"]]),
+        ("Python or Java and SQL", [["python", "java"], ["sql"]]),
+    ],
+)
+def test_technical_skill_groups_only_group_explicit_alternatives(text, expected):
+    assert embeddings.technical_skill_groups(text) == expected
 
 
 def test_extract_skills_loads_categories_and_does_not_confuse_cpp_with_c():
@@ -220,6 +237,28 @@ def test_empty_resume_reports_no_eligible_evidence_without_loading_model(monkeyp
 
     assert result["resume_sections_detected"] is False
     assert result["no_eligible_evidence"] is True
+
+
+def test_fallback_skill_coverage_requires_each_comma_or_and_skill(monkeypatch):
+    resume = (
+        "Backend developer, 3 years. Built REST APIs with Python and FastAPI.\n"
+        "Deployed services with Docker on AWS. Used PostgreSQL and Redis.\n"
+        "Set up CI/CD pipelines with GitHub Actions."
+    )
+    jd = (
+        "We need a backend engineer with Python and FastAPI experience.\n"
+        "Must know Docker, Kubernetes and AWS. PostgreSQL required.\n"
+        "Experience with CI/CD pipelines is a plus."
+    )
+    monkeypatch.setattr(analyzer_module, "EMBEDDINGS_ENABLED", False)
+
+    result = ResumeAnalyzer().analyze(resume, jd)
+
+    assert len(result["required_technical_skill_groups"]) == 7
+    assert "kubernetes" in result["missing_skills"]
+    assert result["skill_coverage"] == pytest.approx(6 / 7)
+    assert result["skill_coverage"] < 1.0
+    assert result["scoring_mode"] == "tfidf_keyword_fallback"
 
 
 def test_skills_list_evidence_is_only_eligible_for_skill_requirements(monkeypatch):
