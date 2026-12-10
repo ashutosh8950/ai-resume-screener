@@ -74,7 +74,9 @@ def rank_batch_results(rows: list[dict]) -> list[dict]:
 def sanitize_csv_cell(value: object) -> str:
     """Neutralize leading characters that spreadsheet software treats as formulas."""
     text = "" if value is None else str(value)
-    if text.startswith(("=", "+", "-", "@", "\t", "\r")):
+    marker_check = text.lstrip(" \t\n")
+    markers = ("=", "+", "-", "@", "\t", "\r")
+    if text.startswith(markers) or marker_check.startswith(markers):
         return f"'{text}"
     return text
 

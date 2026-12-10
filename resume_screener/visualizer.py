@@ -61,7 +61,20 @@ def plot_skill_chart(matched: list, missing: list) -> go.Figure:
     matched_count = len(matched)
     missing_count = len(missing)
     if matched_count == 0 and missing_count == 0:
-        matched_count = missing_count = 1
+        fig = go.Figure()
+        fig.update_layout(
+            **_base("Skill Coverage"),
+            showlegend=False,
+            height=240,
+            annotations=[dict(
+                text="No technical skills detected in the job description",
+                x=0.5,
+                y=0.5,
+                font=dict(size=13, color=TEXT_MUTED),
+                showarrow=False,
+            )],
+        )
+        return fig
     fig = go.Figure(go.Pie(
         labels=["Matched", "Missing"],
         values=[matched_count, missing_count],

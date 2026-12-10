@@ -32,8 +32,22 @@ def test_sanitize_csv_cell_prefixes_formula_markers(value):
     assert sanitize_csv_cell(value) == f"'{value}"
 
 
+@pytest.mark.parametrize("value", [" =cmd", "\t=cmd", "\n=cmd", "+1+1", "@SUM(A1)"])
+def test_sanitize_csv_cell_checks_formula_markers_after_leading_whitespace(value):
+    assert sanitize_csv_cell(value) == f"'{value}"
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [("\tAlice", "'\tAlice"), ("\rAlice", "'\rAlice")],
+)
+def test_sanitize_csv_cell_preserves_raw_control_markers(value, expected):
+    assert sanitize_csv_cell(value) == expected
+
+
 def test_sanitize_csv_cell_preserves_safe_values():
     assert sanitize_csv_cell("resume.pdf") == "resume.pdf"
+    assert sanitize_csv_cell("Alice") == "Alice"
     assert sanitize_csv_cell(None) == ""
 
 
