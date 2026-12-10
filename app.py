@@ -36,6 +36,8 @@ from resume_screener.visualizer import plot_batch_chart, plot_score_breakdown, p
 
 
 logger = get_logger("app")
+STRONG_SCORE_CUTOFF = 65
+MODERATE_SCORE_CUTOFF = 40
 
 
 def _limit_text(text: str, label: str) -> str:
@@ -319,7 +321,11 @@ with st.sidebar:
     st.text_input(
         "Gemini API key (optional, free)", type="password", key="gemini_api_key"
     )
-    st.caption("If a key is provided, only the structured analysis summary is sent to Gemini, not the full resume or job description.")
+    st.caption(
+        "If a key is provided, a short structured summary (missing skills, partial requirement text "
+        "with brief evidence snippets, gap requirement text, and keyword score) is sent to Gemini. "
+        "The full resume and job description are not sent."
+    )
     st.markdown("---")
     st.markdown('<div class="sidebar-section-label">Scoring model</div>', unsafe_allow_html=True)
     st.markdown(f"""
@@ -346,8 +352,8 @@ st.markdown("""
 <section class="app-hero">
   <div class="app-kicker">&gt; Applied AI / Resume Intelligence</div>
   <h1 class="app-title">AI Resume <span>Screener</span> <small style="font-size:.42em;color:#b8acc8;letter-spacing:.08em;vertical-align:middle;">v2</small></h1>
-  <p class="app-subtitle">Compare resumes with job descriptions using semantic evidence, technical skill coverage, explainable scoring, and practical improvement guidance.</p>
-  <div class="analysis-status">Analysis engine ready</div>
+    <p class="app-subtitle">Compare resumes with job descriptions using semantic evidence, technical skill coverage, evidence-based scoring, and practical improvement guidance.</p>
+    <div class="analysis-status">Model loads on first analysis</div>
 </section>
 """, unsafe_allow_html=True)
 st.divider()
@@ -370,7 +376,7 @@ tab1, tab2, tab3 = st.tabs(["Single Analysis", "Batch Mode", "Bulk Resumes"])
 # ═══════════════════════════════════════════════════════════════════════════════
 with tab1:
 
-    st.markdown('<div class="section-kicker">Analysis workspace</div><div class="dashboard-heading">Match a candidate to a role</div><p class="dashboard-copy">Add the resume and job description below. The screener combines semantic evidence, skills, keywords, and TF-IDF into an explainable match profile.</p>', unsafe_allow_html=True)
+    st.markdown('<div class="section-kicker">Analysis workspace</div><div class="dashboard-heading">Match a candidate to a role</div><p class="dashboard-copy">Add the resume and job description below. The screener combines semantic evidence, skills, keywords, and TF-IDF into an evidence-based match profile.</p>', unsafe_allow_html=True)
 
     col1, col2 = st.columns(2)
 
@@ -431,14 +437,14 @@ with tab1:
             overall_pct = int(results["overall_score"] * 100)
 
             def sc(p):
-                if p >= 65: return "#6ee7b7"
-                if p >= 40: return "#fbbf24"
+                if p >= STRONG_SCORE_CUTOFF: return "#6ee7b7"
+                if p >= MODERATE_SCORE_CUTOFF: return "#fbbf24"
                 return "#f472b6"
 
             c1, c2, c3, c4, c5 = st.columns(5)
             for tile_index, (col, label, val, sub) in enumerate([
                 (c1, "TF-IDF Similarity",   tfidf_pct,   "term importance"),
-                (c2, "Keyword Match",        kw_pct,      "ATS simulation"),
+                (c2, "Keyword Match",        kw_pct,      "keyword overlap"),
                 (c3, "Semantic Coverage",    semantic_pct, "requirement-level match"),
                 (c4, "Skill Coverage",       skill_pct, "technical skills present"),
                 (c5, "Overall Score",        overall_pct, "weighted average"),
@@ -450,12 +456,12 @@ with tab1:
                         <div class='score-sub'>{sub}</div>
                     </div>""", unsafe_allow_html=True)
 
-            if overall_pct >= 65:
+            if overall_pct >= STRONG_SCORE_CUTOFF:
                 match_label = "Strong role alignment"
                 tier_label = "Strong Match"
                 tier_class = "tier-strong"
                 tier_color = "#6ee7b7"
-            elif overall_pct >= 40:
+            elif overall_pct >= MODERATE_SCORE_CUTOFF:
                 match_label = "Moderate role alignment"
                 tier_label = "Moderate Match"
                 tier_class = "tier-moderate"
@@ -466,10 +472,19 @@ with tab1:
                 tier_class = "tier-weak"
                 tier_color = "#f472b6"
 
+            evidence_status = (
+                "Evidence profile generated"
+                if len(results["strong_matches"]) + len(results["partial_matches"]) >= 1
+                else "No resume evidence matched"
+            )
             st.markdown(f"""<div class='result-hero {tier_class} result-reveal reveal-delay-2'>
-                <div><div class='result-hero-label'>Decision signal</div><div class='result-hero-title'>{tier_label} <span style='color:var(--tier-color);font-size:.78rem;font-weight:600;'>· {match_label}</span></div><div class='result-hero-note'>Weighted fit across semantic evidence, skills, keywords, and TF-IDF.</div><div class='analysis-status'>Evidence profile generated</div></div>
+                <div><div class='result-hero-label'>Decision signal</div><div class='result-hero-title'>{tier_label} <span style='color:var(--tier-color);font-size:.78rem;font-weight:600;'>· {match_label}</span></div><div class='result-hero-note'>Weighted fit across semantic evidence, skills, keywords, and TF-IDF.</div><div class='analysis-status'>{evidence_status}</div></div>
                 <div class='result-gauge result-gauge-reveal' style='background:conic-gradient({tier_color} {overall_pct * 3.6}deg, rgba(168,85,247,.13) 0);'><div class='result-gauge-value'>{overall_pct}%</div></div>
             </div>""", unsafe_allow_html=True)
+            st.caption(
+                f"Heuristic match score, not a probability or a hiring decision. Strong/Moderate/Weak "
+                f"are fixed cutoffs ({STRONG_SCORE_CUTOFF} / {MODERATE_SCORE_CUTOFF}), not validated."
+            )
 
             if not results["embeddings_used"]:
                 st.info(results["embedding_message"])
@@ -685,8 +700,8 @@ with tab2:
             # Detailed cards
             for rank, br in enumerate(batch_results):
                 medal = f"#{rank+1}"
-                oc    = "#6ee7b7" if br["overall"] >= 65 else "#fbbf24" if br["overall"] >= 40 else "#f472b6"
-                verdict = "Strong Match" if br["overall"] >= 65 else "Moderate" if br["overall"] >= 40 else "Weak Match"
+                oc    = "#6ee7b7" if br["overall"] >= STRONG_SCORE_CUTOFF else "#fbbf24" if br["overall"] >= MODERATE_SCORE_CUTOFF else "#f472b6"
+                verdict = "Strong Match" if br["overall"] >= STRONG_SCORE_CUTOFF else "Moderate" if br["overall"] >= MODERATE_SCORE_CUTOFF else "Weak Match"
 
                 st.markdown(f"""<div class='batch-row'>
                     <div class='batch-title'>{medal} {html.escape(br['title'])} &nbsp;
