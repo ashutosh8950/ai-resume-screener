@@ -1,4 +1,23 @@
-from resume_screener.ui_helpers import build_evidence_table_html
+from resume_screener.ui_helpers import build_analysis_notices, build_evidence_table_html
+
+
+def test_build_analysis_notices_reports_unheaded_and_unmatched_evidence():
+    assert build_analysis_notices({
+        "resume_sections_detected": False,
+        "no_eligible_evidence": True,
+    }) == (
+        "No section headings (e.g. Summary, Skills, Experience) were detected, so the whole "
+        "resume was treated as experience text. Adding headings can improve evidence matching.",
+        "No resume evidence could be matched to the requirements, so the semantic score is 0 "
+        "and the overall score is understated.",
+    )
+
+
+def test_build_analysis_notices_is_empty_for_detected_headings_and_eligible_evidence():
+    assert build_analysis_notices({
+        "resume_sections_detected": True,
+        "no_eligible_evidence": False,
+    }) == (None, None)
 
 
 def test_evidence_table_html_is_compact_safe_and_complete():

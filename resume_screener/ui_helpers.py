@@ -3,6 +3,22 @@
 import html
 
 
+def build_analysis_notices(analysis: dict) -> tuple[str | None, str | None]:
+    heading_notice = None
+    evidence_notice = None
+    if analysis.get("resume_sections_detected") is False:
+        heading_notice = (
+            "No section headings (e.g. Summary, Skills, Experience) were detected, so the whole "
+            "resume was treated as experience text. Adding headings can improve evidence matching."
+        )
+    if analysis.get("no_eligible_evidence", False):
+        evidence_notice = (
+            "No resume evidence could be matched to the requirements, so the semantic score is 0 "
+            "and the overall score is understated."
+        )
+    return heading_notice, evidence_notice
+
+
 def build_evidence_table_html(title: str, rows: list[dict]) -> str:
     """Build one compact, safe HTML evidence table for ``st.markdown``."""
     status_colors = {"Strong": "#6ee7b7", "Partial": "#fbbf24", "Gaps": "#f472b6"}

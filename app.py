@@ -31,7 +31,11 @@ from resume_screener.logger import get_logger
 from resume_screener.pdf_parser import PDFParseError, PDFParser
 from resume_screener.suggestions import suggestions_for_analysis
 from resume_screener.text_utils import clean_jd_text
-from resume_screener.ui_helpers import build_evidence_table_html, build_leaderboard_html
+from resume_screener.ui_helpers import (
+    build_analysis_notices,
+    build_evidence_table_html,
+    build_leaderboard_html,
+)
 from resume_screener.visualizer import plot_batch_chart, plot_score_breakdown, plot_skill_chart
 
 
@@ -426,6 +430,12 @@ with tab1:
             with st.spinner("Running semantic, TF-IDF, and keyword analysis..."):
                 analyzer = ResumeAnalyzer()
                 results  = analyzer.analyze(resume_text, jd_text)
+
+            heading_notice, evidence_notice = build_analysis_notices(results)
+            if heading_notice:
+                st.info(heading_notice)
+            if evidence_notice:
+                st.warning(evidence_notice)
 
             st.divider()
             st.markdown('<div class="section-kicker">Match intelligence</div><div class="dashboard-heading">Resume-to-role fit</div><p class="dashboard-copy">A weighted view of how strongly the resume supports this job description.</p>', unsafe_allow_html=True)
