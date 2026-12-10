@@ -4,6 +4,8 @@ import json
 import re
 from pathlib import Path
 
+from resume_screener.skills import extract_technical_skills
+
 
 _SUGGESTION_TIPS = json.loads(
     Path(__file__).with_name("suggestions.json").read_text(encoding="utf-8")
@@ -38,16 +40,22 @@ def build_rule_suggestions(analysis: dict) -> dict:
             "suggestion": addition,
         })
 
-    gaps = [
-        {
-            "requirement": match.get("requirement", "this requirement"),
-            "suggestion": (
+    matched_skills = {skill.lower() for skill in analysis.get("matched_skills", [])}
+    gaps = []
+    for match in analysis.get("gaps", [])[:5]:
+        requirement = match.get("requirement", "this requirement")
+        requirement_skills = extract_technical_skills(requirement)
+        if requirement_skills and all(skill in matched_skills for skill in requirement_skills):
+            suggestion = (
+                f"Your resume mentions {', '.join(requirement_skills)}. Show where you used it "
+                "(project or role, what you built, and the result) so it can be matched as evidence."
+            )
+        else:
+            suggestion = (
                 "Add a truthful example showing the tool or skill used, the work you did, "
                 "and its result."
-            ),
-        }
-        for match in analysis.get("gaps", [])[:5]
-    ]
+            )
+        gaps.append({"requirement": requirement, "suggestion": suggestion})
     ats_tips = []
     if analysis.get("keyword_score", 1.0) < 0.5:
         ats_tips = [
