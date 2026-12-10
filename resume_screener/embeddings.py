@@ -105,7 +105,7 @@ _SKILL_TERM_PATTERN = re.compile(
     r"(?<![A-Za-z0-9_])(?:" + "|".join(re.escape(term) for term in _SKILL_TERMS) + r")(?![A-Za-z0-9_])",
     re.IGNORECASE,
 )
-_ALTERNATIVE_SEPARATOR = re.compile(r"\s*(?:(?:,\s*)?\bor\b|/)\s*", re.IGNORECASE)
+_ALTERNATIVE_SEPARATOR = re.compile(r"\s*(?:(?:,\s*)?\bor\b|and/or|/)\s*", re.IGNORECASE)
 _RESUME_LIST_PREFIX = re.compile(
     r"^\s*(languages|developer tools|core skills|skills|technical skills|core competencies|"
     r"frameworks|databases|coursework|tools|technologies|certifications|certification)\s*:\s*(.*)$",

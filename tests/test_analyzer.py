@@ -71,6 +71,12 @@ def test_example_lists_are_alternative_groups():
     ) == [["docker", "kubernetes"]]
 
 
+def test_and_or_is_an_alternative_group():
+    assert embeddings.technical_skill_groups(
+        "Experience with Docker and/or Kubernetes"
+    ) == [["docker", "kubernetes"]]
+
+
 def test_fallback_example_list_skills_do_not_create_gaps(monkeypatch):
     monkeypatch.setattr(analyzer_module, "EMBEDDINGS_ENABLED", False)
     result = ResumeAnalyzer().analyze(
