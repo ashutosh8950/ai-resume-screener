@@ -75,7 +75,8 @@ def sanitize_csv_cell(value: object) -> str:
     """Neutralize leading characters that spreadsheet software treats as formulas."""
     text = "" if value is None else str(value)
     marker_check = text.lstrip(" \t\n")
-    if marker_check.startswith(("=", "+", "-", "@", "\t", "\r")):
+    markers = ("=", "+", "-", "@", "\t", "\r")
+    if text.startswith(markers) or marker_check.startswith(markers):
         return f"'{text}"
     return text
 

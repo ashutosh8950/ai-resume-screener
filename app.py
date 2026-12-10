@@ -352,8 +352,8 @@ st.markdown("""
 <section class="app-hero">
   <div class="app-kicker">&gt; Applied AI / Resume Intelligence</div>
   <h1 class="app-title">AI Resume <span>Screener</span> <small style="font-size:.42em;color:#b8acc8;letter-spacing:.08em;vertical-align:middle;">v2</small></h1>
-    <p class="app-subtitle">Compare resumes with job descriptions using semantic evidence, technical skill coverage, evidence-based scoring, and practical improvement guidance.</p>
-    <div class="analysis-status">Model loads on first analysis</div>
+  <p class="app-subtitle">Compare resumes with job descriptions using semantic evidence, technical skill coverage, evidence-based scoring, and practical improvement guidance.</p>
+  <div class="analysis-status">Model loads on first analysis</div>
 </section>
 """, unsafe_allow_html=True)
 st.divider()
