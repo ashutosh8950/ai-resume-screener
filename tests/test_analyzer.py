@@ -62,6 +62,26 @@ def test_technical_skill_groups_only_group_explicit_alternatives(text, expected)
     assert embeddings.technical_skill_groups(text) == expected
 
 
+def test_example_lists_are_alternative_groups():
+    assert embeddings.technical_skill_groups(
+        "Experience with cloud platforms (e.g., AWS, GCP, Azure)"
+    ) == [["aws", "gcp", "azure"]]
+    assert embeddings.technical_skill_groups(
+        "tools such as Docker, Kubernetes"
+    ) == [["docker", "kubernetes"]]
+
+
+def test_fallback_example_list_skills_do_not_create_gaps(monkeypatch):
+    monkeypatch.setattr(analyzer_module, "EMBEDDINGS_ENABLED", False)
+    result = ResumeAnalyzer().analyze(
+        "Backend developer. Used AWS and Python.",
+        "Experience with cloud platforms (e.g., AWS, GCP, Azure)\nPython required.",
+    )
+
+    assert result["skill_coverage"] == 1.0
+    assert result["missing_skills"] == []
+
+
 def test_extract_skills_loads_categories_and_does_not_confuse_cpp_with_c():
     skills = extract_skills("C++, C#, .NET, Python, teamwork")
 

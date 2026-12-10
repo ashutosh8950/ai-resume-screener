@@ -53,7 +53,7 @@ _EXPLICIT_EXCLUDED_LINE = re.compile(
 )
 _SENIORITY_LINE = re.compile(r"^\s*\d+\s*(?:to|[-–])\s*\d+\s+years?\b", re.IGNORECASE)
 _INLINE_HEADING = re.compile(r"^\s*([^:]{1,48}):\s*(.*)$")
-_EXAMPLE_LIST = re.compile(r"\b(?:such as|e\.g\.?|for example)\s+(.+)$", re.IGNORECASE)
+_EXAMPLE_LIST = re.compile(r"\b(?:such as|e\.g\.?|for example),?\s+(.+)$", re.IGNORECASE)
 _REQUIREMENT_CUE = re.compile(
     r"\b(?:responsibilit(?:y|ies)|require(?:ment|ments|d|s)|qualif(?:ication|ications|ied)|"
     r"experience|proficien(?:t|cy)|knowledge|ability|skills?|must have|should have|"
@@ -267,6 +267,8 @@ def technical_skill_groups(text: str) -> list[list[str]]:
             matches.append((match, skills[0]))
     if not matches:
         return []
+    if example_match:
+        return [list(dict.fromkeys(skill for _, skill in matches))]
     connectors = []
     for (previous_match, _), (match, _) in zip(matches, matches[1:]):
         separator = searchable_text[previous_match.end():match.start()]
