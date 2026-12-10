@@ -13,8 +13,8 @@ def build_analysis_notices(analysis: dict) -> tuple[str | None, str | None]:
         )
     if analysis.get("no_eligible_evidence", False):
         evidence_notice = (
-            "No resume evidence could be matched to the requirements, so the semantic score is 0 "
-            "and the overall score is understated."
+            "No resume evidence could be matched to the requirements, so every requirement is "
+            "shown as a gap and the score may be understated."
         )
     return heading_notice, evidence_notice
 

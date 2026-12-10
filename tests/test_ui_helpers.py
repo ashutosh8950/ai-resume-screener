@@ -8,8 +8,8 @@ def test_build_analysis_notices_reports_unheaded_and_unmatched_evidence():
     }) == (
         "No section headings (e.g. Summary, Skills, Experience) were detected, so the whole "
         "resume was treated as experience text. Adding headings can improve evidence matching.",
-        "No resume evidence could be matched to the requirements, so the semantic score is 0 "
-        "and the overall score is understated.",
+        "No resume evidence could be matched to the requirements, so every requirement is "
+        "shown as a gap and the score may be understated.",
     )
 
 
