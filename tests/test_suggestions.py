@@ -6,7 +6,7 @@ import requests
 
 from resume_screener import llm
 from resume_screener.llm import GeminiError, generate_gemini_suggestions
-from resume_screener.suggestions import suggestions_for_analysis
+from resume_screener.suggestions import build_rule_suggestions, suggestions_for_analysis
 
 
 API_KEY = "test-secret-gemini-key"
@@ -132,3 +132,26 @@ def test_partial_suggestion_wording_varies_by_item():
     suggestions = suggestions_for_analysis(analysis)[0]["partial_matches"]
 
     assert suggestions[0]["suggestion"] != suggestions[1]["suggestion"]
+
+
+def test_gap_with_all_skills_already_matched_suggests_showing_evidence():
+    suggestions = build_rule_suggestions({
+        "gaps": [{"requirement": "Deploy services on AWS"}],
+        "matched_skills": ["aws"],
+    })
+
+    assert suggestions["gaps"][0]["suggestion"] == (
+        "Your resume mentions aws. Show where you used it (project or role, what you built, "
+        "and the result) so it can be matched as evidence."
+    )
+
+
+def test_gap_with_unmatched_skill_keeps_generic_suggestion():
+    suggestions = build_rule_suggestions({
+        "gaps": [{"requirement": "Use Kubernetes to deploy services"}],
+        "matched_skills": ["docker"],
+    })
+
+    assert suggestions["gaps"][0]["suggestion"] == (
+        "Add a truthful example showing the tool or skill used, the work you did, and its result."
+    )

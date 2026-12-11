@@ -109,6 +109,7 @@ class ResumeAnalyzer:
             "raw_match_scores": [],
         }
         embeddings_used = False
+        no_eligible_evidence = False
         embedding_message = prepared["embedding_message"]
         if not EMBEDDINGS_ENABLED:
             pass
@@ -136,6 +137,11 @@ class ResumeAnalyzer:
                     "Semantic embeddings could not be loaded or run; the 50% skill coverage + "
                     "25% keyword + 25% TF-IDF fallback was used."
                 )
+
+        if embeddings_used:
+            no_eligible_evidence = match_result.get("no_eligible_evidence", False)
+        elif requirements:
+            no_eligible_evidence = not embeddings.has_eligible_resume_evidence(resume, requirements)
 
         resume_skills = set(extract_technical_skills(resume))
         jd_skills = self.extract_skills(filtered_jd)
@@ -200,6 +206,8 @@ class ResumeAnalyzer:
             "jd_token_count": len(self.tokenize(filtered_jd)),
             "raw_jd_token_count": len(self.tokenize(jd)),
             "requirement_count": len(requirements),
+            "resume_sections_detected": embeddings.has_recognized_resume_heading(resume),
+            "no_eligible_evidence": no_eligible_evidence,
             "required_technical_skills": required_technical_skills,
                         "required_technical_skill_groups": required_skill_groups,
             "matched_technical_skills": matched_technical_skills,

@@ -53,7 +53,7 @@ _EXPLICIT_EXCLUDED_LINE = re.compile(
 )
 _SENIORITY_LINE = re.compile(r"^\s*\d+\s*(?:to|[-–])\s*\d+\s+years?\b", re.IGNORECASE)
 _INLINE_HEADING = re.compile(r"^\s*([^:]{1,48}):\s*(.*)$")
-_EXAMPLE_LIST = re.compile(r"\b(?:such as|e\.g\.?|for example)\s+(.+)$", re.IGNORECASE)
+_EXAMPLE_LIST = re.compile(r"\b(?:such as|e\.g\.?|for example),?\s+(.+)$", re.IGNORECASE)
 _REQUIREMENT_CUE = re.compile(
     r"\b(?:responsibilit(?:y|ies)|require(?:ment|ments|d|s)|qualif(?:ication|ications|ied)|"
     r"experience|proficien(?:t|cy)|knowledge|ability|skills?|must have|should have|"
@@ -105,7 +105,7 @@ _SKILL_TERM_PATTERN = re.compile(
     r"(?<![A-Za-z0-9_])(?:" + "|".join(re.escape(term) for term in _SKILL_TERMS) + r")(?![A-Za-z0-9_])",
     re.IGNORECASE,
 )
-_ALTERNATIVE_SEPARATOR = re.compile(r"\s*(?:,\s*(?:or\s*)?|/|\bor\b)\s*", re.IGNORECASE)
+_ALTERNATIVE_SEPARATOR = re.compile(r"\s*(?:(?:,\s*)?\bor\b|and/or|/)\s*", re.IGNORECASE)
 _RESUME_LIST_PREFIX = re.compile(
     r"^\s*(languages|developer tools|core skills|skills|technical skills|core competencies|"
     r"frameworks|databases|coursework|tools|technologies|certifications|certification)\s*:\s*(.*)$",
@@ -252,6 +252,12 @@ def _is_heading(line: str) -> tuple[bool, str, bool]:
 
 
 def technical_skill_groups(text: str) -> list[list[str]]:
+    """Group explicit or/slash alternatives; commas and `and` require each skill.
+
+    A comma-separated run becomes one alternative group only when it contains
+    `or`. In mixed expressions, `and` ends that run, so "Python or Java and
+    SQL" becomes [["python", "java"], ["sql"]].
+    """
     example_match = _EXAMPLE_LIST.search(text)
     searchable_text = example_match.group(1) if example_match else text
     matches = []
@@ -263,19 +269,31 @@ def technical_skill_groups(text: str) -> list[list[str]]:
         return []
     if example_match:
         return [list(dict.fromkeys(skill for _, skill in matches))]
-
-    groups = []
-    current = [matches[0][1]]
-    previous_match = matches[0][0]
-    for match, skill in matches[1:]:
+    connectors = []
+    for (previous_match, _), (match, _) in zip(matches, matches[1:]):
         separator = searchable_text[previous_match.end():match.start()]
         if _ALTERNATIVE_SEPARATOR.fullmatch(separator):
-            current.append(skill)
+            connectors.append("alternative")
+        elif re.fullmatch(r"\s*,\s*", separator):
+            connectors.append("comma")
         else:
-            groups.append(list(dict.fromkeys(current)))
-            current = [skill]
-        previous_match = match
-    groups.append(list(dict.fromkeys(current)))
+            connectors.append("required")
+
+    groups = []
+
+    def append_run(start: int, end: int) -> None:
+        run_skills = list(dict.fromkeys(skill for _, skill in matches[start:end + 1]))
+        if any(connector == "alternative" for connector in connectors[start:end]):
+            groups.append(run_skills)
+        else:
+            groups.extend([[skill] for skill in run_skills])
+
+    run_start = 0
+    for index, connector in enumerate(connectors):
+        if connector == "required":
+            append_run(run_start, index)
+            run_start = index + 1
+    append_run(run_start, len(matches) - 1)
     return groups
 
 
@@ -361,7 +379,7 @@ def filter_job_description(job_description: str) -> tuple[list[dict], list[dict]
             example_match = _EXAMPLE_LIST.search(part)
             is_optional = optional_section or section == "education" or bool(example_match)
             if _word_count(part) >= 4 or part_skills or is_optional:
-                examples = technical_skill_groups(part)[0] if example_match and technical_skill_groups(part) else []
+                examples = extract_technical_skills(example_match.group(1)) if example_match else []
                 requirements.append({
                     "text": part,
                     "optional": is_optional,
@@ -408,6 +426,14 @@ def _resume_heading(line: str) -> tuple[bool, str, bool, bool, str]:
     return False, "", False, False, ""
 
 
+def has_recognized_resume_heading(resume: str) -> bool:
+    for raw_line in resume.splitlines():
+        normalized = normalize_text(raw_line).strip()
+        if any(_resume_heading(line)[0] for line in normalized.splitlines()):
+            return True
+    return False
+
+
 def _bounded_evidence_chunks(text: str, max_chars: int = 300) -> list[str]:
     sentences = split_sentences(text) or [text.strip()]
     chunks = []
@@ -451,10 +477,11 @@ def _append_segment(segments: list[dict], text: str, section: str, skills_only: 
 
 def segment_resume(resume: str) -> list[dict]:
     segments = []
-    section = "Resume"
+    sections_detected = has_recognized_resume_heading(resume)
+    section = "Resume" if sections_detected else "Experience"
     skills_section = False
     certifications_section = False
-    section_started = False
+    section_started = not sections_detected
     for raw_line in resume.splitlines():
         is_bullet = bool(re.match(
             rf"^\s*(?:[{re.escape(_BULLET_CHARS)}]|[-*+]\s+|\d{{1,2}}[.)]\s+)",
@@ -677,6 +704,32 @@ def _record_skill_groups(record: dict) -> list[list[str]]:
     return record.get("skill_groups") or technical_skill_groups(record["text"])
 
 
+def _eligible_evidence_by_requirement(resume: str, requirement_records: list[dict]) -> list[list[dict]]:
+    evidence = segment_resume(resume)[:MAX_EMBEDDING_EVIDENCE]
+    embedded_evidence = []
+    for requirement in requirement_records:
+        skill_groups = _record_skill_groups(requirement)
+        certification_topic = bool(_CERTIFICATION_TOPIC.search(requirement["text"]))
+        embedded_evidence.append([
+            item for item in evidence
+            if (not item["skills_only"] or bool(skill_groups))
+            and (
+                not item.get("certifications_only", False)
+                or bool(skill_groups)
+                or certification_topic
+            )
+        ])
+    return embedded_evidence
+
+
+def has_eligible_resume_evidence(resume: str, requirements: list[str | dict]) -> bool:
+    requirement_records = [
+        {"text": item, "optional": False} if isinstance(item, str) else item
+        for item in requirements
+    ][:MAX_EMBEDDING_REQUIREMENTS]
+    return any(_eligible_evidence_by_requirement(resume, requirement_records))
+
+
 def _missing_group_skills(groups: list[list[str]], resume_skills: set[str]) -> list[str]:
     return list(dict.fromkeys(
         skill
@@ -703,7 +756,6 @@ def match_requirements(
     ][:MAX_EMBEDDING_REQUIREMENTS]
     requirement_texts = [normalize_text(item["text"]) for item in requirement_records]
     requirement_skill_groups = [_record_skill_groups(item) for item in requirement_records]
-    evidence = segment_resume(resume)[:MAX_EMBEDDING_EVIDENCE]
     if not requirement_records:
         return {
             "semantic_score": 0.0,
@@ -714,22 +766,12 @@ def match_requirements(
             "ignored_lines": ignored_lines,
             "requirements": [],
             "raw_match_scores": [],
+            "no_eligible_evidence": False,
         }
 
-    resume_skills = set(extract_technical_skills(resume))
-    embedded_evidence = []
-    for requirement, skill_groups in zip(requirement_texts, requirement_skill_groups):
-        certification_topic = bool(_CERTIFICATION_TOPIC.search(requirement))
-        embedded_evidence.append([
-            item for item in evidence
-            if (not item["skills_only"] or bool(skill_groups))
-            and (
-                not item.get("certifications_only", False)
-                or bool(skill_groups)
-                or certification_topic
-            )
-        ])
+    embedded_evidence = _eligible_evidence_by_requirement(resume, requirement_records)
     passages = [item["text"][:MAX_EMBEDDING_CHARS] for group in embedded_evidence for item in group]
+    resume_skills = set(extract_technical_skills(resume))
     if not passages:
         pairs = [
             {
@@ -762,6 +804,7 @@ def match_requirements(
             "ignored_lines": ignored_lines,
             "requirements": requirement_records,
             "raw_match_scores": pairs,
+            "no_eligible_evidence": True,
         }
 
     model = get_embedding_model()
@@ -884,4 +927,5 @@ def match_requirements(
         "ignored_lines": ignored_lines,
         "requirements": requirement_records,
         "raw_match_scores": raw_match_scores,
+        "no_eligible_evidence": False,
     }

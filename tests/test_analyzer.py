@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 
 from resume_screener import analyzer as analyzer_module, embeddings
 from resume_screener.analyzer import ResumeAnalyzer
@@ -43,6 +44,48 @@ def test_extract_skills_supports_punctuation_and_aliases():
     assert "javascript" in skills
     assert "machine learning" in skills
     assert "java" not in skills
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Must know Docker, Kubernetes and AWS.", [["docker"], ["kubernetes"], ["aws"]]),
+        ("Experience with AWS, GCP, or Azure", [["aws", "gcp", "azure"]]),
+        ("React/Vue", [["react", "vue"]]),
+        ("Python or Java", [["python", "java"]]),
+        ("Python and SQL", [["python"], ["sql"]]),
+        ("Python, Java", [["python"], ["java"]]),
+        ("Python or Java and SQL", [["python", "java"], ["sql"]]),
+    ],
+)
+def test_technical_skill_groups_only_group_explicit_alternatives(text, expected):
+    assert embeddings.technical_skill_groups(text) == expected
+
+
+def test_example_lists_are_alternative_groups():
+    assert embeddings.technical_skill_groups(
+        "Experience with cloud platforms (e.g., AWS, GCP, Azure)"
+    ) == [["aws", "gcp", "azure"]]
+    assert embeddings.technical_skill_groups(
+        "tools such as Docker, Kubernetes"
+    ) == [["docker", "kubernetes"]]
+
+
+def test_and_or_is_an_alternative_group():
+    assert embeddings.technical_skill_groups(
+        "Experience with Docker and/or Kubernetes"
+    ) == [["docker", "kubernetes"]]
+
+
+def test_fallback_example_list_skills_do_not_create_gaps(monkeypatch):
+    monkeypatch.setattr(analyzer_module, "EMBEDDINGS_ENABLED", False)
+    result = ResumeAnalyzer().analyze(
+        "Backend developer. Used AWS and Python.",
+        "Experience with cloud platforms (e.g., AWS, GCP, Azure)\nPython required.",
+    )
+
+    assert result["skill_coverage"] == 1.0
+    assert result["missing_skills"] == []
 
 
 def test_extract_skills_loads_categories_and_does_not_confuse_cpp_with_c():
@@ -138,6 +181,110 @@ Bachelor of Engineering, 2022-2026
     experience = next(item for item in segments if "Built Django APIs" in item["text"])
     assert experience["section"] == "EXPERIENCE"
     assert "with Python and PostgreSQL" in experience["text"]
+
+
+def test_unheaded_resume_uses_body_segments_and_provides_eligible_evidence(monkeypatch):
+    class MockEmbeddingModel:
+        def embed(self, texts):
+            for _ in texts:
+                yield [1.0, 0.0]
+
+    resume = (
+        "Backend developer, 3 years. Built REST APIs with Python and FastAPI.\n"
+        "Deployed services with Docker on AWS. Used PostgreSQL and Redis.\n"
+        "Set up CI/CD pipelines with GitHub Actions."
+    )
+    jd = (
+        "We need a backend engineer with Python and FastAPI experience.\n"
+        "Must know Docker, Kubernetes and AWS. PostgreSQL required.\n"
+        "Experience with CI/CD pipelines is a plus."
+    )
+    monkeypatch.setattr(embeddings, "get_embedding_model", lambda: MockEmbeddingModel())
+    requirements, _ = embeddings.filter_job_description(jd)
+
+    segments = embeddings.segment_resume(resume)
+    matched = embeddings.match_requirements(resume, jd, requirements=requirements)
+
+    assert segments
+    assert all(segment["section"] == "Experience" for segment in segments)
+    assert all(not segment["skills_only"] and not segment["certifications_only"] for segment in segments)
+    assert not matched["no_eligible_evidence"]
+    assert all(pair["evidence"] for pair in matched["raw_match_scores"])
+
+
+def test_resume_with_recognized_headings_keeps_existing_three_segments():
+    resume = (
+        "SUMMARY\nBackend developer, 3 years. Built REST APIs with Python and FastAPI.\n"
+        "SKILLS\nDeployed services with Docker on AWS. Used PostgreSQL and Redis.\n"
+        "EXPERIENCE\nSet up CI/CD pipelines with GitHub Actions."
+    )
+
+    segments = embeddings.segment_resume(resume)
+
+    assert len(segments) == 3
+    assert [segment["section"] for segment in segments] == ["SUMMARY", "SKILLS", "EXPERIENCE"]
+
+
+def test_analyze_uses_mocked_semantic_evidence_for_unheaded_resume(monkeypatch):
+    class MockEmbeddingModel:
+        def embed(self, texts):
+            for _ in texts:
+                yield [1.0, 0.0]
+
+    resume = (
+        "Backend developer, 3 years. Built REST APIs with Python and FastAPI.\n"
+        "Deployed services with Docker on AWS. Used PostgreSQL and Redis.\n"
+        "Set up CI/CD pipelines with GitHub Actions."
+    )
+    jd = (
+        "We need a backend engineer with Python and FastAPI experience.\n"
+        "Must know Docker, Kubernetes and AWS. PostgreSQL required.\n"
+        "Experience with CI/CD pipelines is a plus."
+    )
+    monkeypatch.setattr(analyzer_module, "EMBEDDINGS_ENABLED", True)
+    monkeypatch.setattr(embeddings, "get_embedding_model", lambda: MockEmbeddingModel())
+
+    result = ResumeAnalyzer().analyze(resume, jd)
+
+    assert result["semantic_score"] > 0
+    assert result["resume_sections_detected"] is False
+    assert result["no_eligible_evidence"] is False
+
+
+def test_empty_resume_reports_no_eligible_evidence_without_loading_model(monkeypatch):
+    monkeypatch.setattr(analyzer_module, "EMBEDDINGS_ENABLED", True)
+    monkeypatch.setattr(
+        embeddings,
+        "get_embedding_model",
+        lambda: pytest.fail("model should not load when there are no eligible passages"),
+    )
+
+    result = ResumeAnalyzer().analyze("", "Python backend development experience required.")
+
+    assert result["resume_sections_detected"] is False
+    assert result["no_eligible_evidence"] is True
+
+
+def test_fallback_skill_coverage_requires_each_comma_or_and_skill(monkeypatch):
+    resume = (
+        "Backend developer, 3 years. Built REST APIs with Python and FastAPI.\n"
+        "Deployed services with Docker on AWS. Used PostgreSQL and Redis.\n"
+        "Set up CI/CD pipelines with GitHub Actions."
+    )
+    jd = (
+        "We need a backend engineer with Python and FastAPI experience.\n"
+        "Must know Docker, Kubernetes and AWS. PostgreSQL required.\n"
+        "Experience with CI/CD pipelines is a plus."
+    )
+    monkeypatch.setattr(analyzer_module, "EMBEDDINGS_ENABLED", False)
+
+    result = ResumeAnalyzer().analyze(resume, jd)
+
+    assert len(result["required_technical_skill_groups"]) == 7
+    assert "kubernetes" in result["missing_skills"]
+    assert result["skill_coverage"] == pytest.approx(6 / 7)
+    assert result["skill_coverage"] < 1.0
+    assert result["scoring_mode"] == "tfidf_keyword_fallback"
 
 
 def test_skills_list_evidence_is_only_eligible_for_skill_requirements(monkeypatch):
