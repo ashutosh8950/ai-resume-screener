@@ -55,9 +55,10 @@ If embeddings are disabled, unavailable, or skipped because of memory pressure, 
 - **No labelled evaluation.** The match score uses configured heuristic weights; it is not a probability or measured accuracy. This repo has no labelled resume-to-job benchmark, so accuracy, precision, and recall are not reported.
 - **Weights and thresholds.** The configured weights (0.55 semantic, 0.30 skills, 0.075 keyword, 0.075 TF-IDF) are in `resume_screener/config.py`; their selection rationale is not recorded. `scripts/calibrate.py` contains 27 hand-written requirement/evidence pairs and a procedure for suggesting cosine thresholds from them, but it does not use a held-out set. No saved calibration run ties the configured threshold values to a particular output.
 - **Strong / Moderate / Weak bands** use fixed overall-score cutoffs (65 / 40) in `app.py`. These are not validated hiring thresholds.
+- **Score depends on named skills.** The score can depend on how many technical skills the job description names; for example, a job description naming a single technical skill gives skill coverage 1/1 = 100%, so a very short resume can still reach the Strong band (65+).
 - **Evidence-based means passages.** When semantic matching is active and eligible resume passages exist, requirements are compared with those passages and the UI shows the best passage and cosine score. It does not explain the embedding model's internals.
 - **Resume sections.** Semantic evidence is searched under recognised section headings such as Summary, Skills, or Experience. If no recognised heading exists, the whole non-empty resume is treated as an experience section. If a heading is recognised, text before the first recognised heading remains ignored.
-- **Skill coverage** uses 121 technical entries from the fixed vocabulary (133 total entries in `skills.json`, including soft skills). Skills outside the technical vocabulary are not counted; Kafka and GraphQL are absent. Only explicit `or` and `/` connect alternatives; commas and `and` make each listed skill separately required. In a mixed expression such as "Python or Java and SQL", the `and` ends the alternative group, leaving SQL separately required.
+- **Skill coverage** uses 121 technical entries from the fixed vocabulary (133 total entries in `skills.json`, including soft skills). Skills outside the technical vocabulary are not counted; Kafka and GraphQL are absent. Explicit `or`, `and/or`, and `/` connect alternatives, so any one alternative is enough. A list introduced by `e.g.`, `such as`, or `for example` is treated as one group of examples, but those example-list skills do not count toward skill coverage; these lines are optional (half weight) in semantic coverage. Commas and plain `and` make each listed skill separately required. In a mixed expression such as "Python or Java and SQL", the `and` ends the alternative group, leaving SQL separately required.
 - **Language and files.** There is no language detection or multilingual evaluation; keyword matching and tokenization are English-oriented. Scanned/image-only PDFs are rejected because only selectable text is supported. Default limits are 5 MB, 10 pages, and 20,000 characters.
 - **Gemini (optional).** When a key is provided, Gemini receives a short structured summary containing missing skills, partial requirement text with brief evidence snippets, gap requirement text, and the keyword score. The full resume and job description are not sent.
 - **Tests.** The standard suite reports 111 passed and 1 skipped. The skipped test runs the real BGE model and is opt-in (`RUN_SLOW_TESTS=1`); CI does not set that variable. Fixture analyzer tests use mocked embedding vectors.
@@ -140,6 +141,7 @@ tests/
 	test_text_utils.py
 	test_ui_helpers.py
 	test_ui_helpers_leaderboard.py
+	test_visualizer.py
 scripts/
 	calibrate.py
 	measure_memory.py
