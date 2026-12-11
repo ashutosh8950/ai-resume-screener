@@ -649,8 +649,8 @@ with tab2:
     jd_entries = []
     for i in range(num_jds):
         with st.expander(f"Job {i+1}", expanded=(i < 2)):
-            title = st.text_input(f"Job title / company", key=f"jd_title_{i}",
-                                  placeholder=f"e.g. ML Engineer @ Google")
+            title = st.text_input("Job title / company", key=f"jd_title_{i}",
+                                  placeholder="e.g. ML Engineer @ Google")
             _normalize_jd_widget_state(f"jd_text_{i}")
             text  = st.text_area("Job description", height=150, key=f"jd_text_{i}",
                                   placeholder="Paste job description here...",
