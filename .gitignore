@@ -11,3 +11,9 @@ logs/
 uploads/
 uploaded_files/
 user_uploads/
+
+# Local tooling and Streamlit secrets
+.venv/
+*.pyc
+.ruff_cache/
+.streamlit/secrets.toml

@@ -73,6 +73,7 @@ If embeddings are disabled, unavailable, or skipped because of memory pressure, 
 - pandas and Plotly for result tables and charts
 - Gemini API via `requests` for optional suggestions
 - pytest for automated tests
+- ruff for lint checks (E9 and F rules only; see `ruff.toml`)
 
 ## Run locally
 
@@ -105,10 +106,20 @@ Install the development dependencies and run pytest:
 
 ```bash
 python -m pip install -r requirements-dev.txt
+python -m ruff check .
 python -m pytest -q
 ```
 
-The suite currently has 111 passing tests and 1 skipped.
+CI runs the lint command before pytest. The suite currently has 111 passing tests and 1 skipped.
+
+## Deployment (Render)
+
+- Deploy settings live in the Render dashboard; this repository has no `render.yaml` or `Procfile`.
+- Build command: `pip install -r requirements.txt`
+- Start command: `streamlit run app.py --server.port $PORT --server.address 0.0.0.0`
+- Python version: 3.11.9. `.python-version` contains `3.11.9`, and `runtime.txt` contains `python-3.11.9`.
+- Auto-deploy runs on each commit to `main`. Including `[skip render]` in the commit message skips the deploy.
+- The free instance spins down when idle; the first request can take 50 seconds or more. Dashboard limits are 512 MB memory and 0.15 CPU, and memory use has not been benchmarked.
 
 ## Project structure
 
@@ -148,3 +159,6 @@ scripts/
 .github/workflows/ci.yml
 requirements.txt
 requirements-dev.txt
+ruff.toml
+runtime.txt
+.python-version
