@@ -1,7 +1,6 @@
 """Build structured rule-based suggestions and optionally enhance them with Gemini."""
 
 import json
-import re
 from pathlib import Path
 
 from resume_screener.skills import extract_technical_skills

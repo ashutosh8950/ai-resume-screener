@@ -5,7 +5,7 @@ import pytest
 import requests
 
 from resume_screener import llm
-from resume_screener.llm import GeminiError, generate_gemini_suggestions
+from resume_screener.llm import generate_gemini_suggestions
 from resume_screener.suggestions import build_rule_suggestions, suggestions_for_analysis
 
 
