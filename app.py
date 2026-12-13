@@ -142,18 +142,35 @@ hr { border-color:var(--accent-a16)!important; }
 .dashboard-copy { color:var(--text-3); font-size:.82rem; line-height:1.6; margin:0 0 1rem; }
 .input-label { color:var(--accent-2); font:700 .68rem/1.2 var(--font-mono); letter-spacing:.14em; margin:.25rem 0 .55rem; }
 .input-hint { color:var(--text-3); font-size:.72rem; line-height:1.5; margin:-.3rem 0 .7rem; }
-.result-hero { display:flex; align-items:center; justify-content:space-between; gap:1rem; margin:.4rem 0 1.1rem; padding:1rem 1.2rem; border:1px solid var(--accent-a36); border-radius:var(--r-lg); background:linear-gradient(110deg, rgba(39,18,63,.78), rgba(17,11,28,.84));  }
-.result-hero.tier-strong { --tier-color:var(--strong); }
-.result-hero.tier-moderate { --tier-color:var(--partial); }
-.result-hero.tier-weak { --tier-color:var(--gap); }
-.result-hero-label { color:#c084fc; font:700 .64rem/1.2 var(--font-mono); letter-spacing:.15em; text-transform:uppercase; }
-.result-hero-title { color:var(--text); font-size:1.08rem; font-weight:750; margin:.28rem 0 0; }
-.result-hero-score { color:var(--accent-2); font-size:2rem; font-weight:850; line-height:1;  }
-.result-hero-score small { display:block; color:var(--text-3); font-size:.62rem; font-weight:600; letter-spacing:.08em; text-align:right; text-transform:uppercase; margin-top:.3rem; }
-.result-gauge { display:grid; place-items:center; width:84px; height:84px; flex:0 0 84px; border-radius:50%;  }
-.result-gauge-reveal { animation:resultRingReveal 1.2s ease-out both; animation-fill-mode:both; }
-.result-gauge::after { content:""; grid-area:1/1; width:68px; height:68px; border-radius:50%; background:var(--surface-2);  }
-.result-gauge-value { grid-area:1/1; z-index:1; color:var(--text); font-family:var(--font-mono); font-size:1.05rem; font-weight:850; }
+.result-profile { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:1.25rem; margin:.4rem 0 1.1rem; padding:1.25rem; border:1px solid var(--accent-a36); border-radius:var(--r-lg); background:linear-gradient(110deg, rgba(39,18,63,.78), rgba(17,11,28,.84)); }
+.result-profile.tier-strong { --tier-color:var(--strong); }
+.result-profile.tier-moderate { --tier-color:var(--partial); }
+.result-profile.tier-weak { --tier-color:var(--gap); }
+.result-profile-main, .result-ledger { min-width:0; }
+.result-profile-kicker { color:var(--accent-2); font:700 .64rem/1.2 var(--font-mono); letter-spacing:.12em; text-transform:uppercase; }
+.result-overall-row { display:flex; align-items:flex-end; gap:.85rem; margin:.7rem 0 1.1rem; min-width:0; }
+.result-overall { font-family:var(--font-display); font-size:clamp(64px,5.5vw,80px); font-weight:500; line-height:.9; letter-spacing:0; white-space:nowrap; }
+.result-tier-stack { display:grid; gap:.25rem; min-width:0; padding-bottom:.15rem; }
+.result-tier { font:700 .72rem/1.2 var(--font-mono); text-transform:uppercase; }
+.result-match-label { color:var(--text-3); font:500 .62rem/1.35 var(--font-mono); }
+.result-scale { width:100%; min-width:0; }
+.result-scale-track { position:relative; height:4px; background:var(--line-soft); border-radius:var(--r-sm); }
+.result-scale-fill { position:absolute; inset:0 auto 0 0; background:var(--tier-color); border-radius:inherit; }
+.result-scale-tick { position:absolute; top:-4px; width:1px; height:12px; background:var(--text-3); }
+.result-scale-marker { position:absolute; top:50%; width:10px; height:10px; border:2px solid var(--bg); border-radius:50%; background:var(--tier-color); transform:translate(-50%,-50%); }
+.result-scale-labels { position:relative; height:1.2rem; margin-top:.45rem; color:var(--text-3); font:500 .58rem/1 var(--font-mono); }
+.result-scale-labels span { position:absolute; transform:translateX(-50%); }
+.result-scale-label-0 { left:0; transform:none!important; }
+.result-scale-label-100 { right:0; transform:none!important; }
+.result-caption { color:var(--text-3); font-size:.68rem; line-height:1.55; margin:.6rem 0 0; }
+.result-ledger { display:grid; align-content:start; gap:.65rem; }
+.result-ledger-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.35rem .75rem; padding:.65rem 0; border-top:1px solid var(--line-soft); }
+.result-ledger-copy { min-width:0; }
+.result-ledger-label { color:var(--text); font-family:var(--font-display); font-size:.9rem; font-weight:500; overflow-wrap:anywhere; }
+.result-ledger-description { color:var(--text-3); font:500 .58rem/1.35 var(--font-mono); margin-top:.18rem; }
+.result-ledger-value { color:var(--text); font:500 .72rem/1.2 var(--font-mono); white-space:nowrap; }
+.result-ledger-bar { grid-column:1/-1; height:3px; overflow:hidden; background:var(--line-soft); border-radius:var(--r-sm); }
+.result-ledger-bar span { display:block; height:100%; border-radius:inherit; }
 .sidebar-brand { padding:.2rem 0 1rem; border-bottom:1px solid var(--accent-a16); margin-bottom:1rem; }
 .sidebar-brand-kicker { color:#c084fc; font:700 .6rem/1.2 var(--font-mono); letter-spacing:.14em; text-transform:uppercase; }
 .sidebar-brand-title { color:var(--text); font-size:1.12rem; font-weight:800; margin-top:.35rem; }
@@ -288,7 +305,6 @@ div[data-testid="stSpinner"]::before { content:""; width:110px; height:2px; flex
 .stCaption, [data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p { color:var(--text-2)!important; }
 .input-meta { display:flex; justify-content:space-between; gap:.75rem; margin:.45rem .2rem .15rem; color:var(--text-3); font:600 .62rem/1.2 var(--font-mono); letter-spacing:.03em; }
 .input-meta strong { color:#c084fc; font-weight:700; }
-.result-hero-note { color:var(--text-3); font-size:.72rem; margin-top:.3rem; }
 .stApp [data-testid="stToolbar"] { display:none!important; }
 .stApp header[data-testid="stHeader"], .stApp [data-testid="stHeader"] { background:rgba(7,7,13,.96)!important; }
 .stApp [data-testid="stDecoration"] { background:linear-gradient(90deg, #7c3aed, var(--accent), var(--accent-2))!important; }
@@ -296,11 +312,13 @@ div[data-testid="stSpinner"]::before { content:""; width:110px; height:2px; flex
 .stTextArea:focus-within { border-color:var(--accent);  }
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; scroll-behavior:auto!important; }
-    .app-hero::after, .result-gauge-reveal, div[data-testid="stSpinner"]::before, .result-reveal, .skill-panel .tag-matched, .skill-panel .tag-missing { animation:none!important; }
+    .app-hero::after, div[data-testid="stSpinner"]::before, .result-reveal, .skill-panel .tag-matched, .skill-panel .tag-missing { animation:none!important; }
     .app-hero::after { --scanner-angle:0deg; }
-    .result-gauge-reveal { opacity:1!important; transform:none!important; }
     .result-reveal, .skill-panel .tag-matched, .skill-panel .tag-missing { opacity:1!important; transform:none!important; }
     div[data-testid="stSpinner"]::before { background:var(--accent); }
+}
+@media (max-width: 900px) {
+    .result-profile { grid-template-columns:minmax(0,1fr); }
 }
 @media (max-width: 768px) {
     .block-container { padding:1.3rem 1rem 3rem; }
@@ -308,7 +326,6 @@ div[data-testid="stSpinner"]::before { content:""; width:110px; height:2px; flex
     .app-hero::after { right:1rem; }
     .workflow-strip { align-items:flex-start; flex-direction:column; gap:.45rem; }
     .workflow-arrow { display:none; }
-    .result-hero { align-items:flex-start; }
     .brand-footer { align-items:flex-start; flex-direction:column; }
     .brand-footer a { margin-left:0; margin-right:.8rem; }
 }
@@ -448,34 +465,19 @@ with tab1:
                 if p >= MODERATE_SCORE_CUTOFF: return "var(--partial)"
                 return "var(--gap)"
 
-            c1, c2, c3, c4, c5 = st.columns(5)
-            for tile_index, (col, label, val, sub) in enumerate([
-                (c1, "TF-IDF Similarity",   tfidf_pct,   "term importance"),
-                (c2, "Keyword Match",        kw_pct,      "keyword overlap"),
-                (c3, "Semantic Coverage",    semantic_pct, "requirement-level match"),
-                (c4, "Skill Coverage",       skill_pct, "technical skills present"),
-                (c5, "Overall Score",        overall_pct, "weighted average"),
-            ], start=1):
-                with col:
-                    st.markdown(f"""<div class='score-box result-reveal reveal-delay-{tile_index}'>
-                        <div class='score-number' style='color:{sc(val)}'>{val}%</div>
-                        <div class='score-label'>{label}</div>
-                        <div class='score-sub'>{sub}</div>
-                    </div>""", unsafe_allow_html=True)
-
             if overall_pct >= STRONG_SCORE_CUTOFF:
                 match_label = "Strong role alignment"
-                tier_label = "Strong Match"
+                tier_word = "Strong"
                 tier_class = "tier-strong"
                 tier_color = "var(--strong)"
             elif overall_pct >= MODERATE_SCORE_CUTOFF:
                 match_label = "Moderate role alignment"
-                tier_label = "Moderate Match"
+                tier_word = "Moderate"
                 tier_class = "tier-moderate"
                 tier_color = "var(--partial)"
             else:
                 match_label = "Role alignment needs work"
-                tier_label = "Weak Match"
+                tier_word = "Weak"
                 tier_class = "tier-weak"
                 tier_color = "var(--gap)"
 
@@ -484,14 +486,56 @@ with tab1:
                 if len(results["strong_matches"]) + len(results["partial_matches"]) >= 1
                 else "No resume evidence matched"
             )
-            st.markdown(f"""<div class='result-hero {tier_class} result-reveal reveal-delay-2'>
-                <div><div class='result-hero-label'>Decision signal</div><div class='result-hero-title'>{tier_label} <span style='color:var(--tier-color);font-size:.78rem;font-weight:600;'>· {match_label}</span></div><div class='result-hero-note'>Weighted fit across semantic evidence, skills, keywords, and TF-IDF.</div><div class='analysis-status'>{evidence_status}</div></div>
-                <div class='result-gauge result-gauge-reveal' style='background:conic-gradient({tier_color} {overall_pct * 3.6}deg, var(--accent-a16) 0);'><div class='result-gauge-value'>{overall_pct}%</div></div>
-            </div>""", unsafe_allow_html=True)
-            st.caption(
-                f"Heuristic match score, not a probability or a hiring decision. Strong/Moderate/Weak "
-                f"are fixed cutoffs ({STRONG_SCORE_CUTOFF} / {MODERATE_SCORE_CUTOFF}), not validated."
-            )
+            st.markdown(f"""<section class='result-profile {tier_class} result-reveal'>
+                <div class='result-profile-main'>
+                    <div class='result-profile-kicker'>MATCH PROFILE · HEURISTIC</div>
+                    <div class='result-overall-row'>
+                        <div class='result-overall' style='color:{tier_color}'>{overall_pct}%</div>
+                        <div class='result-tier-stack'>
+                            <div class='result-tier' style='color:{tier_color}'>{tier_word}</div>
+                            <div class='result-match-label'>{match_label}</div>
+                        </div>
+                    </div>
+                    <div class='result-scale' aria-label='Overall score scale from 0 to 100'>
+                        <div class='result-scale-track'>
+                            <span class='result-scale-fill' style='width:{overall_pct}%'></span>
+                            <span class='result-scale-tick result-scale-tick-40' style='left:40%'></span>
+                            <span class='result-scale-tick result-scale-tick-65' style='left:65%'></span>
+                            <span class='result-scale-marker' style='left:{overall_pct}%'></span>
+                        </div>
+                        <div class='result-scale-labels'>
+                            <span class='result-scale-label-0'>0</span>
+                            <span class='result-scale-label-40' style='left:40%'>40</span>
+                            <span class='result-scale-label-65' style='left:65%'>65</span>
+                            <span class='result-scale-label-100'>100</span>
+                        </div>
+                    </div>
+                    <div class='result-caption'>Heuristic match score, not a probability or a hiring decision. Strong/Moderate/Weak are fixed cutoffs ({STRONG_SCORE_CUTOFF} / {MODERATE_SCORE_CUTOFF}), not validated.</div>
+                    <div class='analysis-status'>{evidence_status}</div>
+                </div>
+                <div class='result-ledger'>
+                    <div class='result-ledger-row'>
+                        <div class='result-ledger-copy'><div class='result-ledger-label'>TF-IDF similarity</div><div class='result-ledger-description'>term importance</div></div>
+                        <div class='result-ledger-value'>{tfidf_pct}%</div>
+                        <div class='result-ledger-bar'><span style='width:{tfidf_pct}%;background:{sc(tfidf_pct)}'></span></div>
+                    </div>
+                    <div class='result-ledger-row'>
+                        <div class='result-ledger-copy'><div class='result-ledger-label'>Keyword match</div><div class='result-ledger-description'>keyword overlap</div></div>
+                        <div class='result-ledger-value'>{kw_pct}%</div>
+                        <div class='result-ledger-bar'><span style='width:{kw_pct}%;background:{sc(kw_pct)}'></span></div>
+                    </div>
+                    <div class='result-ledger-row'>
+                        <div class='result-ledger-copy'><div class='result-ledger-label'>Semantic coverage</div><div class='result-ledger-description'>requirement-level match</div></div>
+                        <div class='result-ledger-value'>{semantic_pct}%</div>
+                        <div class='result-ledger-bar'><span style='width:{semantic_pct}%;background:{sc(semantic_pct)}'></span></div>
+                    </div>
+                    <div class='result-ledger-row'>
+                        <div class='result-ledger-copy'><div class='result-ledger-label'>Skill coverage</div><div class='result-ledger-description'>technical skills present</div></div>
+                        <div class='result-ledger-value'>{skill_pct}%</div>
+                        <div class='result-ledger-bar'><span style='width:{skill_pct}%;background:{sc(skill_pct)}'></span></div>
+                    </div>
+                </div>
+            </section>""", unsafe_allow_html=True)
 
             if not results["embeddings_used"]:
                 st.info(results["embedding_message"])
