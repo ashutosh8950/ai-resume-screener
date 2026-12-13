@@ -2,6 +2,8 @@
 
 import html
 
+from resume_screener.config import PARTIAL_MATCH_THRESHOLD, STRONG_MATCH_THRESHOLD
+
 
 def build_analysis_notices(analysis: dict) -> tuple[str | None, str | None]:
     heading_notice = None
@@ -20,31 +22,55 @@ def build_analysis_notices(analysis: dict) -> tuple[str | None, str | None]:
 
 
 def build_evidence_table_html(title: str, rows: list[dict]) -> str:
-    """Build one compact, safe HTML evidence table for ``st.markdown``."""
-    status_colors = {"Strong": "#6ee7b7", "Partial": "#fbbf24", "Gaps": "#f472b6"}
-    color = status_colors.get(title, "#a855f7")
+    """Build compact, safe HTML requirement rows for ``st.markdown``."""
+    status_colors = {
+        "Strong": "var(--strong)",
+        "Partial": "var(--partial)",
+        "Gaps": "var(--gap)",
+    }
+    color = status_colors.get(title, "var(--accent)")
+    partial_left = PARTIAL_MATCH_THRESHOLD * 100
+    strong_left = STRONG_MATCH_THRESHOLD * 100
     rendered_rows = []
-    for pair in rows:
+    for index, pair in enumerate(rows):
         note_parts = [pair.get("status_reason", ""), f"cosine {pair['raw_score']:.2f}"]
         if pair.get("optional"):
             note_parts.insert(0, "Optional · weight 0.5")
         note = ". ".join(part.strip().rstrip(".") for part in note_parts if part.strip())
-        score = max(0, min(100, pair["score"] * 100))
+        cosine = max(0, min(1, pair["raw_score"]))
+        marker_left = cosine * 100
+        scale_labels = ""
+        if index == 0:
+            scale_labels = (
+                '<div class="evidence-scale-labels">'
+                '<span class="evidence-scale-label-0">0</span>'
+                f'<span class="evidence-scale-label-partial" style="left:{partial_left:.1f}%">'
+                f'{PARTIAL_MATCH_THRESHOLD:.2f}</span>'
+                f'<span class="evidence-scale-label-strong" style="left:{strong_left:.1f}%">'
+                f'{STRONG_MATCH_THRESHOLD:.2f}</span>'
+                '<span class="evidence-scale-label-1">1</span></div>'
+            )
         rendered_rows.append(
-            f'<tr><td>{html.escape(str(pair["requirement"]))}</td>'
-            f'<td class="evidence-score-cell">'
-            f'<div class="evidence-score-label" style="color:{color}">'
-            f'{html.escape(str(pair["status"]))} · {pair["score"]:.0%}</div>'
-            f'<div class="evidence-score-bar"><span style="width:{score:.1f}%;background:{color}"></span></div>'
-            f'</td><td>{html.escape(str(pair["section"]))}</td>'
-            f'<td>{html.escape(str(pair["evidence"] or "No eligible resume evidence"))}</td>'
-            f'<td>{html.escape(note)}</td></tr>'
+            '<div class="evidence-row">'
+            '<div class="evidence-row-main">'
+            f'<div class="evidence-requirement">{html.escape(str(pair["requirement"]))}</div>'
+            f'<div class="evidence-status" style="color:{color}">'
+            f'{html.escape(str(pair["status"]).upper())} {pair["score"]:.0%}</div>'
+            '</div>'
+            '<div class="evidence-scale" aria-label="Cosine score scale from 0 to 1">'
+            '<div class="evidence-scale-track">'
+            f'<span class="evidence-scale-tick evidence-scale-tick-partial" style="left:{partial_left:.1f}%"></span>'
+            f'<span class="evidence-scale-tick evidence-scale-tick-strong" style="left:{strong_left:.1f}%"></span>'
+            f'<span class="evidence-scale-marker" style="left:{marker_left:.1f}%"></span>'
+            '</div>'
+            f'{scale_labels}</div>'
+            '<div class="evidence-detail">'
+            f'<span class="evidence-section">section: {html.escape(str(pair["section"]))}</span>'
+            f'<span class="evidence-best">{html.escape(str(pair["evidence"] or "No eligible resume evidence"))}</span>'
+            f'<span class="evidence-note">{html.escape(note)}</span>'
+            '</div></div>'
         )
-    return (
-        '<div class="evidence-table-wrap"><table class="evidence-table">'
-        '<thead><tr><th>Requirement</th><th>Score</th><th>Section</th><th>Best evidence</th><th>Note</th></tr></thead>'
-        '<tbody>' + ''.join(rendered_rows) + '</tbody></table></div>'
-    )
+    return '<div class="evidence-list">' + ''.join(rendered_rows) + '</div>'
 
 
 def build_leaderboard_html(rows: list[dict]) -> str:

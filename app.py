@@ -276,16 +276,25 @@ div[data-testid="stExpander"] summary:hover { color:var(--accent-2)!important; }
 [data-testid="stSidebar"] tr:hover td { background:var(--accent-a08)!important; }
 [data-testid="stDataFrame"] { border:1px solid var(--accent-a24); border-radius:var(--r-lg); overflow:hidden;  }
 [data-testid="stDataFrame"] ::-webkit-scrollbar-corner, [data-testid="stDataFrame"]::-webkit-scrollbar-corner { background:transparent!important; }
-.evidence-table-wrap { overflow-x:auto; border:1px solid var(--accent-a16); border-radius:var(--r-lg); background:rgba(12,8,20,.58); }
-.evidence-table, .leaderboard-table { width:100%; border-collapse:collapse; color:#c7bdd2; font-family:var(--font-mono); font-size:.78rem; }
-.evidence-table th, .evidence-table td { padding:.7rem .75rem; border-bottom:1px solid var(--accent-a16); text-align:left; vertical-align:top; white-space:normal; overflow-wrap:anywhere; }
-.evidence-table th:nth-child(3), .evidence-table td:nth-child(3) { min-width:110px; word-break:normal; overflow-wrap:normal; }
-.evidence-table th { color:var(--accent-2); background:var(--accent-a08); font-size:.68rem; letter-spacing:.08em; text-transform:uppercase; }
-.evidence-table tr:last-child td { border-bottom:0; }
-.evidence-score-cell { min-width:120px; }
-.evidence-score-label { font-weight:750; white-space:nowrap; }
-.evidence-score-bar, .leaderboard-score-bar { height:4px; margin-top:.35rem; overflow:hidden; border-radius:999px; background:var(--accent-a16); }
-.evidence-score-bar span, .leaderboard-score-bar span { display:block; height:100%; border-radius:inherit; }
+.evidence-list { display:grid; gap:.65rem; min-width:0; }
+.evidence-row { display:grid; grid-template-columns:minmax(0,1fr); gap:.65rem; min-width:0; padding:.9rem 1rem; border:1px solid var(--line-soft); border-radius:var(--r-md); background:rgba(12,8,20,.58); }
+.evidence-row-main { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.75rem; align-items:start; min-width:0; }
+.evidence-requirement { color:var(--text); font-family:var(--font-display); font-size:1rem; line-height:1.35; overflow-wrap:anywhere; }
+.evidence-status { font:700 .66rem/1.2 var(--font-mono); white-space:nowrap; }
+.evidence-scale { position:relative; min-width:0; }
+.evidence-scale-track { position:relative; height:4px; background:var(--line-soft); border-radius:var(--r-sm); }
+.evidence-scale-tick { position:absolute; top:-4px; width:1px; height:12px; background:var(--text-3); }
+.evidence-scale-marker { position:absolute; top:50%; width:10px; height:10px; border:2px solid var(--bg); border-radius:50%; background:var(--accent-2); transform:translate(-50%,-50%); }
+.evidence-scale-labels { position:relative; height:1.2rem; margin-top:.45rem; color:var(--text-3); font:500 .58rem/1 var(--font-mono); }
+.evidence-scale-labels span { position:absolute; transform:translateX(-50%); }
+.evidence-scale-label-0 { left:0; transform:none!important; }
+.evidence-scale-label-1 { right:0; transform:none!important; }
+.evidence-detail { display:grid; gap:.25rem; min-width:0; color:var(--text-3); font:500 .58rem/1.35 var(--font-mono); overflow-wrap:anywhere; }
+.evidence-section { color:var(--text-2); }
+.evidence-best, .evidence-note { min-width:0; }
+.leaderboard-table { width:100%; border-collapse:collapse; color:#c7bdd2; font-family:var(--font-mono); font-size:.78rem; }
+.leaderboard-score-bar { height:4px; margin-top:.35rem; overflow:hidden; border-radius:999px; background:var(--accent-a16); }
+.leaderboard-score-bar span { display:block; height:100%; border-radius:inherit; }
 .leaderboard-wrap { overflow-x:auto; border:1px solid var(--accent-a24); border-radius:var(--r-lg); background:rgba(12,8,20,.58); }
 .leaderboard-table th, .leaderboard-table td { padding:.72rem .8rem; border-bottom:1px solid var(--accent-a16); text-align:left; vertical-align:middle; white-space:normal; }
 .leaderboard-table th { color:var(--accent-2); background:var(--accent-a08); font-size:.67rem; letter-spacing:.08em; text-transform:uppercase; }
@@ -319,6 +328,8 @@ div[data-testid="stSpinner"]::before { content:""; width:110px; height:2px; flex
 }
 @media (max-width: 900px) {
     .result-profile { grid-template-columns:minmax(0,1fr); }
+    .evidence-row-main { grid-template-columns:minmax(0,1fr); }
+    .evidence-status { white-space:normal; }
 }
 @media (max-width: 768px) {
     .block-container { padding:1.3rem 1rem 3rem; }

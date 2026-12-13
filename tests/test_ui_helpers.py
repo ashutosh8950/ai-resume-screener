@@ -1,3 +1,5 @@
+import resume_screener.ui_helpers as ui_helpers
+from resume_screener.config import MATCH_THRESHOLDS
 from resume_screener.ui_helpers import build_analysis_notices, build_evidence_table_html
 
 
@@ -29,13 +31,43 @@ def test_evidence_table_html_is_compact_safe_and_complete():
         "evidence": "Built <APIs>",
         "status_reason": "Great",
         "raw_score": 0.96,
+        "optional": True,
     }])
 
     assert "\n" not in rendered
     assert "  <" not in rendered
-    assert rendered.startswith('<div class="evidence-table-wrap"><table class="evidence-table">')
-    assert "<table" in rendered and "</table></div>" in rendered
+    assert rendered.startswith('<div class="evidence-list"><div class="evidence-row">')
+    assert '<div class="evidence-row-main">' in rendered
     assert "&lt;Python&gt;" in rendered
     assert "&lt;APIs&gt;" in rendered
-    assert "width:96.0%" in rendered
-    assert "<th>Note</th>" in rendered
+    assert "STRONG 96%" in rendered
+    assert "section: Experience" in rendered
+    assert "Great. cosine 0.96" in rendered
+    assert "Optional · weight 0.5" in rendered
+    assert '<span class="evidence-scale-marker" style="left:96.0%"></span>' in rendered
+    assert rendered.count('class="evidence-scale-marker"') == 1
+
+
+def test_evidence_marker_position_uses_lite_thresholds(monkeypatch):
+    lite = MATCH_THRESHOLDS["lite"]
+    monkeypatch.setattr(ui_helpers, "PARTIAL_MATCH_THRESHOLD", lite["partial"])
+    monkeypatch.setattr(ui_helpers, "STRONG_MATCH_THRESHOLD", lite["strong"])
+
+    rendered = build_evidence_table_html("Partial", [{
+        "requirement": "Python",
+        "status": "Partial",
+        "score": 0.56,
+        "section": "Experience",
+        "evidence": "Python developer",
+        "status_reason": "Partial",
+        "raw_score": 0.56,
+    }])
+
+    partial_left = lite["partial"] * 100
+    strong_left = lite["strong"] * 100
+    marker_left = 0.56 * 100
+
+    assert partial_left < strong_left < marker_left
+    assert f'left:{partial_left:.1f}%' in rendered
+    assert f'left:{strong_left:.1f}%' in rendered
+    assert f'<span class="evidence-scale-marker" style="left:{marker_left:.1f}%"></span>' in rendered
