@@ -1,4 +1,4 @@
-from resume_screener.ui_helpers import build_leaderboard_html
+from resume_screener.ui_helpers import build_batch_card_html, build_leaderboard_html
 
 
 def test_leaderboard_html_is_compact_and_preserves_rank_order():
@@ -10,6 +10,32 @@ def test_leaderboard_html_is_compact_and_preserves_rank_order():
     rendered = build_leaderboard_html(rows)
 
     assert "\n" not in rendered
-    assert rendered.count("<tr>") == len(rows) + 1
+    assert rendered.count('<article class="leaderboard-row">') == len(rows)
     assert rendered.index("#1") < rendered.index("#2") < rendered.index("#3")
     assert "one&lt;resume&gt;.pdf" in rendered
+    assert '<div class="leaderboard-scale"' in rendered
+    assert "left:40%" in rendered and "left:65%" in rendered
+
+
+def test_batch_card_html_escapes_jd_title_and_keeps_scale():
+    rendered = build_batch_card_html(
+        {
+            "title": "<script>alert(1)</script>",
+            "overall": 55,
+            "tfidf": 10,
+            "kw": 20,
+            "semantic": 30,
+            "skill_coverage": 40,
+            "matched": 5,
+            "missing": 2,
+        },
+        rank=2,
+        strong_cutoff=65,
+        moderate_cutoff=40,
+    )
+
+    assert "<script>" not in rendered
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in rendered
+    assert '<div class="batch-scale"' in rendered
+    assert "left:40%" in rendered and "left:65%" in rendered
+    assert "55%" in rendered

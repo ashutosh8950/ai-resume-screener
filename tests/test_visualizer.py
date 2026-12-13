@@ -14,4 +14,6 @@ def test_plot_skill_chart_has_transparent_paper_and_hides_zero_slice_label():
     figure = plot_skill_chart(["Python"], [])
 
     assert figure.layout.paper_bgcolor == "rgba(0,0,0,0)"
+    assert figure.layout.plot_bgcolor == "rgba(0,0,0,0)"
+    assert figure.data[0].marker.line.width == 0
     assert figure.data[0].texttemplate == ("%{label}<br>%{percent}", "")

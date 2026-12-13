@@ -33,6 +33,7 @@ from resume_screener.suggestions import suggestions_for_analysis
 from resume_screener.text_utils import clean_jd_text
 from resume_screener.ui_helpers import (
     build_analysis_notices,
+    build_batch_card_html,
     build_evidence_table_html,
     build_leaderboard_html,
 )
@@ -220,13 +221,8 @@ hr { border-color:var(--accent-a16)!important; }
 .skill-panel-title { color:var(--text); font-size:.78rem; font-weight:750; margin-bottom:.45rem; }
 .streamlit-expanderHeader { font-weight:650!important; }
 .stMarkdown, [data-testid="stMetricValue"], [data-testid="stMetricLabel"] { color:var(--text); }
-.score-box, .batch-row {
-    background:linear-gradient(145deg, rgba(23,15,39,.9), rgba(13,11,22,.86));
-    border:1px solid var(--accent-a24); border-radius:var(--r-lg); padding:1.1rem; text-align:center; margin-bottom:.8rem;
-     transition:transform .25s ease, border-color .25s ease, box-shadow .25s ease;
-}
-.score-box:hover, .batch-row:hover { transform:translateY(-3px); border-color:var(--accent);  }
 .score-box {
+    background:var(--surface); border:1px solid var(--line); border-radius:var(--r-lg); padding:1.1rem; text-align:center; margin-bottom:.8rem;
     min-height:108px; display:flex; flex-direction:column; justify-content:center;
 }
 .score-number { font-family:var(--font-display); font-size:2.2rem; font-weight:500; letter-spacing:0; color:var(--accent-2);  }
@@ -239,9 +235,23 @@ hr { border-color:var(--accent-a16)!important; }
                 border-radius:999px; padding:3px 11px; font-family:var(--font-mono); font-size:.76rem; display:inline-block; margin:3px; }
 .tag-semantic  { background:var(--accent-a16); border:1px solid var(--accent-a50); color:#d8b4fe;
                 border-radius:999px; padding:3px 11px; font-family:var(--font-mono); font-size:.76rem; display:inline-block; margin:3px; }
-.batch-title  { font-size:.88rem; font-weight:600; color:var(--text); margin-bottom:.4rem; }
-.score-bar { width:100%; height:4px; margin:.2rem 0 .75rem; overflow:hidden; border-radius:999px; background:var(--accent-a16); }
-.score-bar span { display:block; width:100%; max-width:100%; min-width:0; height:100%; border-radius:inherit;  }
+.batch-row { display:grid; gap:.65rem; min-width:0; margin-bottom:.8rem; padding:1rem; border:1px solid var(--line); border-radius:var(--r-lg); background:var(--surface); }
+.batch-row-main { display:grid; grid-template-columns:auto minmax(0,1fr) auto auto; gap:.75rem; align-items:baseline; min-width:0; }
+.batch-rank { color:var(--text-3); font-family:var(--font-display); font-size:1.35rem; font-weight:500; letter-spacing:0; }
+.batch-title { color:var(--text); font-family:var(--font-display); font-size:1rem; font-weight:500; letter-spacing:0; overflow-wrap:anywhere; }
+.batch-overall { font:500 .88rem/1 var(--font-mono); white-space:nowrap; }
+.batch-verdict { font:500 .62rem/1.2 var(--font-mono); text-transform:uppercase; white-space:nowrap; }
+.batch-scale { min-width:0; }
+.batch-scale-track { position:relative; height:4px; background:var(--line-soft); border-radius:var(--r-sm); }
+.batch-scale-fill { position:absolute; inset:0 auto 0 0; border-radius:inherit; }
+.batch-scale-tick { position:absolute; top:-4px; width:1px; height:12px; background:var(--text-3); }
+.batch-scale-marker { position:absolute; top:50%; width:10px; height:10px; border:2px solid var(--bg); border-radius:50%; transform:translate(-50%,-50%); }
+.batch-scale-labels { position:relative; height:1.2rem; margin-top:.45rem; color:var(--text-3); font:500 .58rem/1 var(--font-mono); }
+.batch-scale-labels span { position:absolute; transform:translateX(-50%); }
+.batch-scale-label-0 { left:0; transform:none!important; }
+.batch-scale-label-100 { right:0; transform:none!important; }
+.batch-metrics { display:flex; flex-wrap:wrap; gap:.35rem .8rem; color:var(--text-3); font:500 .62rem/1.35 var(--font-mono); }
+.batch-metrics b { color:var(--text-2); font-weight:500; }
 .stTextArea textarea, .stTextInput input, [data-baseweb="input"] input { background:var(--surface)!important; color:var(--text)!important; border:1px solid var(--line)!important; border-radius:var(--r-md)!important; font-size:.85rem!important; transition:border-color .2s ease, box-shadow .2s ease; }
 .stTextArea [data-baseweb="base-input"], .stTextInput [data-baseweb="base-input"], [data-baseweb="input"] { background:var(--surface)!important; border-color:var(--line)!important; }
 .stTextArea textarea::placeholder, .stTextInput input::placeholder { color:var(--text-2)!important; opacity:1!important; }
@@ -291,18 +301,31 @@ div[data-testid="stExpander"] summary:hover { color:var(--accent-2)!important; }
 .evidence-detail { display:grid; gap:.25rem; min-width:0; color:var(--text-3); font:500 .58rem/1.35 var(--font-mono); overflow-wrap:anywhere; }
 .evidence-section { color:var(--text-2); }
 .evidence-best, .evidence-note { min-width:0; }
-.leaderboard-table { width:100%; border-collapse:collapse; color:#c7bdd2; font-family:var(--font-mono); font-size:.78rem; }
-.leaderboard-score-bar { height:4px; margin-top:.35rem; overflow:hidden; border-radius:999px; background:var(--accent-a16); }
-.leaderboard-score-bar span { display:block; height:100%; border-radius:inherit; }
-.leaderboard-wrap { overflow-x:auto; border:1px solid var(--accent-a24); border-radius:var(--r-lg); background:rgba(12,8,20,.58); }
-.leaderboard-table th, .leaderboard-table td { padding:.72rem .8rem; border-bottom:1px solid var(--accent-a16); text-align:left; vertical-align:middle; white-space:normal; }
-.leaderboard-table th { color:var(--accent-2); background:var(--accent-a08); font-size:.67rem; letter-spacing:.08em; text-transform:uppercase; }
-.leaderboard-table tr:last-child td { border-bottom:0; }
-.leaderboard-rank { color:#c084fc; font-weight:850; white-space:nowrap; }
-.leaderboard-name { color:var(--text); font-weight:700; min-width:180px; overflow-wrap:anywhere; }
-.leaderboard-score { min-width:150px; font-weight:800; white-space:nowrap; }
-.leaderboard-chip { display:inline-block; margin:2px 3px 2px 0; padding:3px 7px; border:1px solid var(--accent-a36); border-radius:999px; color:#d8b4fe; background:var(--accent-a08); font-size:.66rem; white-space:nowrap; }
-.leaderboard-chip.missing { color:#f9a8d4; border-color:rgba(244,114,182,.36); background:rgba(244,114,182,.1); }
+.leaderboard-list { display:grid; gap:.65rem; min-width:0; }
+.leaderboard-row { display:grid; gap:.65rem; min-width:0; padding:.9rem 1rem; border:1px solid var(--line-soft); border-radius:var(--r-md); background:var(--surface); }
+.leaderboard-row-main { display:grid; grid-template-columns:auto minmax(0,1fr) auto auto; gap:.75rem; align-items:baseline; min-width:0; }
+.leaderboard-rank { color:var(--text-3); font-family:var(--font-display); font-size:1.35rem; font-weight:500; letter-spacing:0; white-space:nowrap; }
+.leaderboard-name { color:var(--text); font-family:var(--font-display); font-size:1rem; font-weight:500; letter-spacing:0; min-width:0; overflow-wrap:anywhere; }
+.leaderboard-score { font:500 .88rem/1 var(--font-mono); white-space:nowrap; }
+.leaderboard-tier { font:500 .62rem/1.2 var(--font-mono); text-transform:uppercase; white-space:nowrap; }
+.leaderboard-scale { min-width:0; }
+.leaderboard-scale-track { position:relative; height:4px; background:var(--line-soft); border-radius:var(--r-sm); }
+.leaderboard-scale-fill { position:absolute; inset:0 auto 0 0; border-radius:inherit; }
+.leaderboard-scale-tick { position:absolute; top:-4px; width:1px; height:12px; background:var(--text-3); }
+.leaderboard-scale-marker { position:absolute; top:50%; width:10px; height:10px; border:2px solid var(--bg); border-radius:50%; transform:translate(-50%,-50%); }
+.leaderboard-scale-labels { position:relative; height:1.2rem; margin-top:.45rem; color:var(--text-3); font:500 .58rem/1 var(--font-mono); }
+.leaderboard-scale-labels span { position:absolute; transform:translateX(-50%); }
+.leaderboard-scale-label-0 { left:0; transform:none!important; }
+.leaderboard-scale-label-100 { right:0; transform:none!important; }
+.leaderboard-ledger { display:flex; flex-wrap:wrap; gap:.35rem .8rem; color:var(--text-3); font:500 .62rem/1.35 var(--font-mono); }
+.leaderboard-ledger b { color:var(--text-2); font-weight:500; }
+.leaderboard-missing { min-width:0; }
+.leaderboard-chip { display:inline-block; margin:2px 3px 2px 0; padding:3px 7px; border:1px solid var(--line); border-radius:999px; color:var(--text-2); background:var(--surface-2); font:500 .66rem/1.2 var(--font-mono); white-space:nowrap; }
+.leaderboard-chip.missing { color:var(--gap); border-color:var(--line); background:var(--surface-2); }
+.suggestion-bullet { display:flex; gap:.25rem; align-items:baseline; margin:.35rem 0; color:var(--text-2); font-size:.78rem; font-weight:400; line-height:1.5; }
+.suggestion-bullet::before { content:"•"; color:var(--text-3); margin-right:.25rem; }
+.suggestion-name { color:var(--text); font-weight:600; }
+.suggestion-copy { font-weight:400; }
 [data-testid="stPlotlyChart"] { border:1px solid var(--accent-a16); border-radius:var(--r-lg); padding:.35rem; background:rgba(12,8,20,.58); animation:resultReveal .5s ease-out 300ms both; }
 [data-testid="stPlotlyChart"] [data-testid="stElementToolbar"], [data-testid="stPlotlyChart"] [data-testid="stElementToolbarButton"] { display:none!important; }
 .stAlert { border-radius:var(--r-lg)!important; border:1px solid var(--accent-a24)!important; background:rgba(25,15,40,.76)!important; }
@@ -328,6 +351,10 @@ div[data-testid="stSpinner"]::before { content:""; width:110px; height:2px; flex
     .result-profile { grid-template-columns:minmax(0,1fr); }
     .evidence-row-main { grid-template-columns:minmax(0,1fr); }
     .evidence-status { white-space:normal; }
+    .batch-row-main { grid-template-columns:auto minmax(0,1fr); }
+    .batch-overall, .batch-verdict { grid-column:2; }
+    .leaderboard-row-main { grid-template-columns:auto minmax(0,1fr); }
+    .leaderboard-score, .leaderboard-tier { grid-column:2; }
 }
 @media (max-width: 768px) {
     .block-container { padding:1.3rem 1rem 3rem; }
@@ -626,20 +653,27 @@ with tab1:
                 st.markdown(f"**{html.escape(title)}**")
                 for index, item in enumerate(items):
                     if section == "missing_skills":
-                        content = f"**{html.escape(item['skill'])}:** {html.escape(item['tip'])}"
+                        name = html.escape(item["skill"])
+                        copy = f": {html.escape(item['tip'])}"
                     elif section == "partial_matches":
                         verbs = ("strengthen", "clarify", "make more specific")
-                        requirement = html.escape(item["requirement"].rstrip("."))
-                        content = (
-                            f"**{requirement}**; {verbs[index % len(verbs)]} “{html.escape(item['evidence'])}” "
+                        name = html.escape(item["requirement"].rstrip("."))
+                        copy = (
+                            f"; {verbs[index % len(verbs)]} “{html.escape(item['evidence'])}” "
                             f"by adding {html.escape(item['suggestion'])}"
                         )
                     elif section == "gaps":
-                        requirement = html.escape(item["requirement"].strip().rstrip("."))
-                        content = f"**{requirement}:** {html.escape(item['suggestion'])}"
+                        name = html.escape(item["requirement"].strip().rstrip("."))
+                        copy = f": {html.escape(item['suggestion'])}"
                     else:
-                        content = html.escape(item)
-                    st.markdown(f"- {content}")
+                        name = ""
+                        copy = html.escape(item)
+                    st.markdown(
+                        '<div class="suggestion-bullet">'
+                        f'<span class="suggestion-name">{name}</span>'
+                        f'<span class="suggestion-copy">{copy}</span></div>',
+                        unsafe_allow_html=True,
+                    )
 
             # Raw data
             with st.expander("Raw scores & token stats"):
@@ -759,25 +793,15 @@ with tab2:
 
             # Detailed cards
             for rank, br in enumerate(batch_results):
-                medal = f"#{rank+1}"
-                oc    = "var(--strong)" if br["overall"] >= STRONG_SCORE_CUTOFF else "var(--partial)" if br["overall"] >= MODERATE_SCORE_CUTOFF else "var(--gap)"
-                verdict = "Strong Match" if br["overall"] >= STRONG_SCORE_CUTOFF else "Moderate" if br["overall"] >= MODERATE_SCORE_CUTOFF else "Weak Match"
-
-                st.markdown(f"""<div class='batch-row'>
-                    <div class='batch-title'>{medal} {html.escape(br['title'])} &nbsp;
-                        <span style='color:{oc};font-size:1.1rem;font-weight:800;'>{br['overall']}%</span>
-                        <span style='color:{oc};font-size:.75rem;margin-left:6px;'>{verdict}</span>
-                    </div>
-                    <div class='score-bar'><span style='width:{br['overall']}%;background:{oc};'></span></div>
-                    <span style='font-size:.75rem;color:#a89bb8;'>
-                        TF-IDF: <b style='color:#f0eeff'>{br['tfidf']}%</b> &nbsp;|&nbsp;
-                        Keywords: <b style='color:#f0eeff'>{br['kw']}%</b> &nbsp;|&nbsp;
-                        Semantic: <b style='color:#f0eeff'>{br['semantic']}%</b> &nbsp;|&nbsp;
-                        Skill coverage: <b style='color:#f0eeff'>{br['skill_coverage']}%</b> &nbsp;|&nbsp;
-                        Matched skills: <b style='color:var(--strong)'>{br['matched']}</b> &nbsp;|&nbsp;
-                        Missing: <b style='color:var(--gap)'>{br['missing']}</b>
-                    </span>
-                </div>""", unsafe_allow_html=True)
+                st.markdown(
+                    build_batch_card_html(
+                        br,
+                        rank + 1,
+                        STRONG_SCORE_CUTOFF,
+                        MODERATE_SCORE_CUTOFF,
+                    ),
+                    unsafe_allow_html=True,
+                )
 
                 with st.expander(f"Skills for {br['title']}", expanded=False):
                     st.markdown("**Matched Skills**")

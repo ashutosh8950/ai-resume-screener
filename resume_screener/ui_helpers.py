@@ -83,34 +83,96 @@ def build_evidence_table_html(title: str, rows: list[dict]) -> str:
     return '<div class="evidence-list">' + ''.join(rendered_rows) + '</div>'
 
 
+def build_batch_card_html(
+    row: dict,
+    rank: int,
+    strong_cutoff: int,
+    moderate_cutoff: int,
+) -> str:
+    """Build one escaped ranked JD card with an instrument scale."""
+    overall = int(row["overall"])
+    if overall >= strong_cutoff:
+        color = "var(--strong)"
+        verdict = "Strong Match"
+    elif overall >= moderate_cutoff:
+        color = "var(--partial)"
+        verdict = "Moderate"
+    else:
+        color = "var(--gap)"
+        verdict = "Weak Match"
+    title = html.escape(str(row["title"]))
+    return (
+        '<article class="batch-row">'
+        '<div class="batch-row-main">'
+        f'<div class="batch-rank">#{rank}</div>'
+        f'<div class="batch-title">{title}</div>'
+        f'<div class="batch-overall" style="color:{color}">{overall}%</div>'
+        f'<div class="batch-verdict" style="color:{color}">{verdict}</div>'
+        '</div>'
+        '<div class="batch-scale" aria-label="Overall score scale from 0 to 100">'
+        '<div class="batch-scale-track">'
+        f'<span class="batch-scale-fill" style="width:{overall}%;background:{color}"></span>'
+        '<span class="batch-scale-tick batch-scale-tick-40" style="left:40%"></span>'
+        '<span class="batch-scale-tick batch-scale-tick-65" style="left:65%"></span>'
+        f'<span class="batch-scale-marker" style="left:{overall}%;background:{color}"></span>'
+        '</div>'
+        '<div class="batch-scale-labels">'
+        '<span class="batch-scale-label-0">0</span>'
+        '<span class="batch-scale-label-40" style="left:40%">40</span>'
+        '<span class="batch-scale-label-65" style="left:65%">65</span>'
+        '<span class="batch-scale-label-100">100</span>'
+        '</div></div>'
+        '<div class="batch-metrics">'
+        f'<span>TF-IDF <b>{row["tfidf"]}%</b></span>'
+        f'<span>Keywords <b>{row["kw"]}%</b></span>'
+        f'<span>Semantic <b>{row["semantic"]}%</b></span>'
+        f'<span>Skill coverage <b>{row["skill_coverage"]}%</b></span>'
+        f'<span>Matched skills <b>{row["matched"]}</b></span>'
+        f'<span>Missing <b>{row["missing"]}</b></span>'
+        '</div></article>'
+    )
+
+
 def build_leaderboard_html(rows: list[dict]) -> str:
-    """Build the complete bulk leaderboard as one compact HTML string."""
+    """Build a compact, escaped bulk leaderboard row list."""
     rendered_rows = []
     for row in rows:
         overall = int(row["overall_pct"])
-        color = "#6ee7b7" if overall >= 65 else "#fbbf24" if overall >= 40 else "#f472b6"
+        color = "var(--strong)" if overall >= 65 else "var(--partial)" if overall >= 40 else "var(--gap)"
         tier = "Strong" if overall >= 65 else "Moderate" if overall >= 40 else "Weak"
         missing = [skill.strip() for skill in row.get("top_missing_skills", "").split(",") if skill.strip()]
         missing_chips = " ".join(
             f"<span class='leaderboard-chip missing'>{html.escape(skill)}</span>" for skill in missing
         ) or "<span class='leaderboard-chip'>None</span>"
-        metrics = " ".join([
-            f"<span class='leaderboard-chip'>Semantic {row['semantic_pct']}%</span>",
-            f"<span class='leaderboard-chip'>Skills {row['skill_coverage_pct']}%</span>",
-            f"<span class='leaderboard-chip'>Strong {row['strong_count']}</span>",
-            f"<span class='leaderboard-chip'>Partial {row['partial_count']}</span>",
-            f"<span class='leaderboard-chip'>Gaps {row['gaps_count']}</span>",
-        ])
         rendered_rows.append(
-            f'<tr><td class="leaderboard-rank">#{row["rank"]}</td>'
-            f'<td class="leaderboard-name">{html.escape(str(row["file_name"]))}</td>'
-            f'<td class="leaderboard-score"><div style="color:{color}">{overall}% '
-            f'<span style="font-size:.68rem;font-weight:600">{tier}</span></div>'
-            f'<div class="leaderboard-score-bar"><span style="width:{max(0, min(100, overall))}%;background:{color}"></span></div></td>'
-            f'<td>{metrics}</td><td>{missing_chips}</td></tr>'
+            '<article class="leaderboard-row">'
+            '<div class="leaderboard-row-main">'
+            f'<div class="leaderboard-rank">#{row["rank"]}</div>'
+            f'<div class="leaderboard-name">{html.escape(str(row["file_name"]))}</div>'
+            f'<div class="leaderboard-score" style="color:{color}">{overall}%</div>'
+            f'<div class="leaderboard-tier" style="color:{color}">{tier}</div>'
+            '</div>'
+            '<div class="leaderboard-scale" aria-label="Overall score scale from 0 to 100">'
+            '<div class="leaderboard-scale-track">'
+            f'<span class="leaderboard-scale-fill" style="width:{overall}%;background:{color}"></span>'
+            '<span class="leaderboard-scale-tick" style="left:40%"></span>'
+            '<span class="leaderboard-scale-tick" style="left:65%"></span>'
+            f'<span class="leaderboard-scale-marker" style="left:{overall}%;background:{color}"></span>'
+            '</div>'
+            '<div class="leaderboard-scale-labels">'
+            '<span class="leaderboard-scale-label-0">0</span>'
+            '<span style="left:40%">40</span>'
+            '<span style="left:65%">65</span>'
+            '<span class="leaderboard-scale-label-100">100</span>'
+            '</div></div>'
+            '<div class="leaderboard-ledger">'
+            f'<span>Semantic <b>{row["semantic_pct"]}%</b></span>'
+            f'<span>Skills <b>{row["skill_coverage_pct"]}%</b></span>'
+            f'<span>Strong <b>{row["strong_count"]}</b></span>'
+            f'<span>Partial <b>{row["partial_count"]}</b></span>'
+            f'<span>Gaps <b>{row["gaps_count"]}</b></span>'
+            '</div>'
+            f'<div class="leaderboard-missing">{missing_chips}</div>'
+            '</article>'
         )
-    return (
-        '<div class="leaderboard-wrap"><table class="leaderboard-table">'
-        '<thead><tr><th>Rank</th><th>Resume</th><th>Overall</th><th>Coverage and evidence</th><th>Top missing skills</th></tr></thead>'
-        '<tbody>' + ''.join(rendered_rows) + '</tbody></table></div>'
-    )
+    return '<div class="leaderboard-list">' + ''.join(rendered_rows) + '</div>'
