@@ -21,7 +21,7 @@ FONT_MONO = '"IBM Plex Mono", ui-monospace, SFMono-Regular, Consolas, monospace'
 def _base(title=""):
     return dict(
         title=dict(text=title, font=dict(color=TEXT, size=13, family=FONT_DISPLAY), x=0.02),
-        paper_bgcolor=SURFACE,
+        paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor=SURFACE,
         font=dict(color=TEXT_MUTED, family=FONT_MONO),
         margin=dict(l=20, r=20, t=40, b=20),
@@ -83,6 +83,13 @@ def plot_skill_chart(matched: list, missing: list) -> go.Figure:
         hole=0.6,
         marker=dict(colors=[GREEN, RED], line=dict(color=SURFACE, width=2)),
         textinfo="label+percent",
+        texttemplate=(
+            ["%{label}<br>%{percent}", ""]
+            if missing_count == 0
+            else ["", "%{label}<br>%{percent}"]
+            if matched_count == 0
+            else "%{label}<br>%{percent}"
+        ),
         textfont=dict(size=12, color=TEXT),
         hovertemplate="%{label}: %{value} skills<extra></extra>",
     ))

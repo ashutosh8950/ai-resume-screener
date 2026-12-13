@@ -44,8 +44,26 @@ def test_evidence_table_html_is_compact_safe_and_complete():
     assert "section: Experience" in rendered
     assert "Great. cosine 0.96" in rendered
     assert "Optional · weight 0.5" in rendered
-    assert '<span class="evidence-scale-marker" style="left:96.0%"></span>' in rendered
-    assert rendered.count('class="evidence-scale-marker"') == 1
+    assert (
+        '<span class="evidence-scale-marker evidence-scale-marker-strong" '
+        'style="left:96.0%"></span>'
+    ) in rendered
+    assert rendered.count('evidence-scale-marker-strong') == 1
+
+
+def test_evidence_marker_uses_status_colour_class_and_skill_gate_label():
+    rendered = build_evidence_table_html("Partial", [{
+        "requirement": "Python",
+        "status": "Partial",
+        "score": 0.56,
+        "section": "Experience",
+        "evidence": "Python developer",
+        "status_reason": "Capped to Partial: SQL not found in resume",
+        "raw_score": 0.56,
+    }])
+
+    assert 'evidence-scale-marker evidence-scale-marker-partial' in rendered
+    assert '<span class="evidence-skill-gate">skill gate</span>' in rendered
 
 
 def test_evidence_marker_position_uses_lite_thresholds(monkeypatch):
@@ -70,4 +88,7 @@ def test_evidence_marker_position_uses_lite_thresholds(monkeypatch):
     assert partial_left < strong_left < marker_left
     assert f'left:{partial_left:.1f}%' in rendered
     assert f'left:{strong_left:.1f}%' in rendered
-    assert f'<span class="evidence-scale-marker" style="left:{marker_left:.1f}%"></span>' in rendered
+    assert (
+        f'<span class="evidence-scale-marker evidence-scale-marker-partial" '
+        f'style="left:{marker_left:.1f}%"></span>'
+    ) in rendered
