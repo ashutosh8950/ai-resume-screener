@@ -29,6 +29,9 @@ def build_evidence_table_html(title: str, rows: list[dict]) -> str:
         "Gaps": "var(--gap)",
     }
     color = status_colors.get(title, "var(--accent)")
+    marker_status = {"Strong": "strong", "Partial": "partial", "Gaps": "gap"}.get(
+        title, "accent"
+    )
     partial_left = PARTIAL_MATCH_THRESHOLD * 100
     strong_left = STRONG_MATCH_THRESHOLD * 100
     rendered_rows = []
@@ -37,6 +40,11 @@ def build_evidence_table_html(title: str, rows: list[dict]) -> str:
         if pair.get("optional"):
             note_parts.insert(0, "Optional · weight 0.5")
         note = ". ".join(part.strip().rstrip(".") for part in note_parts if part.strip())
+        skill_gate_label = (
+            '<span class="evidence-skill-gate">skill gate</span>'
+            if "not found" in note.lower()
+            else ""
+        )
         cosine = max(0, min(1, pair["raw_score"]))
         marker_left = cosine * 100
         scale_labels = ""
@@ -55,13 +63,15 @@ def build_evidence_table_html(title: str, rows: list[dict]) -> str:
             '<div class="evidence-row-main">'
             f'<div class="evidence-requirement">{html.escape(str(pair["requirement"]))}</div>'
             f'<div class="evidence-status" style="color:{color}">'
-            f'{html.escape(str(pair["status"]).upper())} {pair["score"]:.0%}</div>'
+            f'{html.escape(str(pair["status"]).upper())} {pair["score"]:.0%}'
+            f'{skill_gate_label}</div>'
             '</div>'
             '<div class="evidence-scale" aria-label="Cosine score scale from 0 to 1">'
             '<div class="evidence-scale-track">'
             f'<span class="evidence-scale-tick evidence-scale-tick-partial" style="left:{partial_left:.1f}%"></span>'
             f'<span class="evidence-scale-tick evidence-scale-tick-strong" style="left:{strong_left:.1f}%"></span>'
-            f'<span class="evidence-scale-marker" style="left:{marker_left:.1f}%"></span>'
+            f'<span class="evidence-scale-marker evidence-scale-marker-{marker_status}" '
+            f'style="left:{marker_left:.1f}%"></span>'
             '</div>'
             f'{scale_labels}</div>'
             '<div class="evidence-detail">'
