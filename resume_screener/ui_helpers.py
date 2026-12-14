@@ -21,6 +21,36 @@ def build_analysis_notices(analysis: dict) -> tuple[str | None, str | None]:
     return heading_notice, evidence_notice
 
 
+def _optional_skills_text(skills: list[str]) -> str:
+    return html.escape(", ".join(str(skill) for skill in skills))
+
+
+def build_missing_skills_html(
+    missing_skills: list[str],
+    optional_missing_skills: list[str] | None = None,
+) -> str:
+    """Build escaped required-missing tags plus an optional-missing note."""
+    optional_missing_skills = optional_missing_skills or []
+    required_tags = " ".join(
+        f"<span class='tag-missing'>{html.escape(str(skill))}</span>"
+        for skill in missing_skills
+    )
+    optional_note = ""
+    if optional_missing_skills:
+        optional_note = (
+            "<div class='optional-note'>Optional, not counted: "
+            f"{_optional_skills_text(optional_missing_skills)}</div>"
+        )
+    if required_tags:
+        return required_tags + optional_note
+    if optional_missing_skills:
+        return (
+            "<span class='tag-matched'>All required skills covered</span>"
+            + optional_note
+        )
+    return "<span class='tag-matched'>All covered!</span>"
+
+
 def build_evidence_table_html(title: str, rows: list[dict]) -> str:
     """Build compact, safe HTML requirement rows for ``st.markdown``."""
     status_colors = {
@@ -101,6 +131,13 @@ def build_batch_card_html(
         color = "var(--gap)"
         verdict = "Weak Match"
     title = html.escape(str(row["title"]))
+    optional_missing_skills = row.get("optional_missing_skills") or []
+    optional_tag = ""
+    if optional_missing_skills:
+        optional_tag = (
+            "<span class='batch-optional'>optional: "
+            f"{_optional_skills_text(optional_missing_skills)}</span>"
+        )
     return (
         '<article class="batch-row">'
         '<div class="batch-row-main">'
@@ -129,6 +166,7 @@ def build_batch_card_html(
         f'<span>Skill coverage <b>{row["skill_coverage"]}%</b></span>'
         f'<span>Matched skills <b>{row["matched"]}</b></span>'
         f'<span>Missing <b>{row["missing"]}</b></span>'
+        f'{optional_tag}'
         '</div></article>'
     )
 
@@ -144,6 +182,13 @@ def build_leaderboard_html(rows: list[dict]) -> str:
         missing_chips = " ".join(
             f"<span class='leaderboard-chip missing'>{html.escape(skill)}</span>" for skill in missing
         ) or "<span class='leaderboard-chip'>None</span>"
+        optional_missing_skills = row.get("optional_missing_skills") or []
+        optional_tag = ""
+        if optional_missing_skills:
+            optional_tag = (
+                "<span class='leaderboard-chip optional'>optional: "
+                f"{_optional_skills_text(optional_missing_skills)}</span>"
+            )
         rendered_rows.append(
             '<article class="leaderboard-row">'
             '<div class="leaderboard-row-main">'
@@ -172,7 +217,7 @@ def build_leaderboard_html(rows: list[dict]) -> str:
             f'<span>Partial <b>{row["partial_count"]}</b></span>'
             f'<span>Gaps <b>{row["gaps_count"]}</b></span>'
             '</div>'
-            f'<div class="leaderboard-missing">{missing_chips}</div>'
+            f'<div class="leaderboard-missing">{missing_chips}{optional_tag}</div>'
             '</article>'
         )
     return '<div class="leaderboard-list">' + ''.join(rendered_rows) + '</div>'

@@ -88,6 +88,21 @@ def test_fallback_example_list_skills_do_not_create_gaps(monkeypatch):
     assert result["missing_skills"] == []
 
 
+def test_optional_missing_skill_does_not_change_required_coverage(monkeypatch):
+    monkeypatch.setattr(analyzer_module, "EMBEDDINGS_ENABLED", False)
+    result = ResumeAnalyzer().analyze(
+        "Python developer. Built REST APIs with FastAPI and Flask. Used Docker and Git "
+        "for deployment and teamwork. Skills: Python, SQL, Docker, Git",
+        "Requirements:\nPython and SQL.\nExperience building REST APIs.\n"
+        "Docker for deployment.\nPreferred: Kubernetes.",
+    )
+
+    assert result["optional_missing_skills"] == ["kubernetes"]
+    assert result["missing_skills"] == []
+    assert result["skill_coverage"] == 1.0
+    assert result["overall_score"] == 0.7469
+
+
 def test_extract_skills_loads_categories_and_does_not_confuse_cpp_with_c():
     skills = extract_skills("C++, C#, .NET, Python, teamwork")
 

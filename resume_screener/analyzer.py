@@ -146,16 +146,24 @@ class ResumeAnalyzer:
         resume_skills = set(extract_technical_skills(resume))
         jd_skills = self.extract_skills(filtered_jd)
         required_skill_groups = []
+        optional_missing_skills = []
         seen_skill_groups = set()
         for item in requirements:
-            if item.get("optional", False):
-                continue
             groups = item.get("skill_groups") or embeddings.technical_skill_groups(item["text"])
+            if item.get("optional", False):
+                optional_missing_skills.extend(
+                    skill
+                    for group in groups
+                    if not set(group).intersection(resume_skills)
+                    for skill in group
+                )
+                continue
             for group in groups:
                 normalized_group = tuple(dict.fromkeys(group))
                 if normalized_group and normalized_group not in seen_skill_groups:
                     seen_skill_groups.add(normalized_group)
                     required_skill_groups.append(list(normalized_group))
+        optional_missing_skills = list(dict.fromkeys(optional_missing_skills))
         required_technical_skills = list(dict.fromkeys(
             skill for group in required_skill_groups for skill in group
         ))
@@ -202,6 +210,7 @@ class ResumeAnalyzer:
             "overall_score": overall,
             "matched_skills": matched_technical_skills,
             "missing_skills": missing_technical_skills,
+            "optional_missing_skills": optional_missing_skills,
             "resume_token_count": len(self.tokenize(resume)),
             "jd_token_count": len(self.tokenize(filtered_jd)),
             "raw_jd_token_count": len(self.tokenize(jd)),

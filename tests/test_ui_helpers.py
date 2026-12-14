@@ -1,6 +1,10 @@
 import resume_screener.ui_helpers as ui_helpers
 from resume_screener.config import MATCH_THRESHOLDS
-from resume_screener.ui_helpers import build_analysis_notices, build_evidence_table_html
+from resume_screener.ui_helpers import (
+    build_analysis_notices,
+    build_evidence_table_html,
+    build_missing_skills_html,
+)
 
 
 def test_build_analysis_notices_reports_unheaded_and_unmatched_evidence():
@@ -20,6 +24,26 @@ def test_build_analysis_notices_is_empty_for_detected_headings_and_eligible_evid
         "resume_sections_detected": True,
         "no_eligible_evidence": False,
     }) == (None, None)
+
+
+def test_missing_skills_html_reports_optional_not_found_after_required_covered():
+    rendered = build_missing_skills_html([], ["kubernetes"])
+
+    assert "All required skills covered" in rendered
+    assert "Optional, not counted: kubernetes" in rendered
+
+
+def test_missing_skills_html_keeps_existing_empty_output_without_optional_skills():
+    assert build_missing_skills_html([], []) == (
+        "<span class='tag-matched'>All covered!</span>"
+    )
+
+
+def test_missing_skills_html_escapes_optional_dynamic_text():
+    rendered = build_missing_skills_html([], ["<script>alert(1)</script>"])
+
+    assert "<script>" not in rendered
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in rendered
 
 
 def test_evidence_table_html_is_compact_safe_and_complete():
