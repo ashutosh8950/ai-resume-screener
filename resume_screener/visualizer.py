@@ -4,16 +4,20 @@ import plotly.graph_objects as go
 
 
 SURFACE = "#100b1b"
-ACCENT = "#a855f7"
 GREEN = "#6ee7b7"
 AMBER = "#fbbf24"
 RED = "#f472b6"
-PURPLE = "#e879f9"
-SEMANTIC = "#c084fc"
-TFIDF = "#7c8db5"
-KEYWORDS = "#f472b6"
 TEXT = "#f7f3ff"
-TEXT_MUTED = "#a89bb8"
+TEXT_MUTED = "#8f849e"
+METRIC_COLORS = (
+    "rgba(143,132,158,.75)",
+    "rgba(168,85,247,.75)",
+    "rgba(181,109,247,.75)",
+    "rgba(194,133,248,.75)",
+    "rgba(207,157,249,.75)",
+)
+MATCHED_COLOR = "rgba(110,231,183,.75)"
+MISSING_COLOR = "rgba(244,114,182,.75)"
 FONT_DISPLAY = '"Newsreader", Georgia, "Times New Roman", serif'
 FONT_MONO = '"IBM Plex Mono", ui-monospace, SFMono-Regular, Consolas, monospace'
 
@@ -43,7 +47,7 @@ def plot_score_breakdown(tfidf: int, keyword: int, semantic: int, overall: int) 
         x=values,
         y=labels,
         orientation="h",
-        marker=dict(color=[TFIDF, KEYWORDS, ACCENT, GREEN], line=dict(width=0)),
+        marker=dict(color=METRIC_COLORS[:4], line=dict(width=0)),
         text=[f"{value}%" for value in values],
         textposition="outside",
         textfont=dict(color=TEXT, size=12),
@@ -80,8 +84,8 @@ def plot_skill_chart(matched: list, missing: list) -> go.Figure:
     fig = go.Figure(go.Pie(
         labels=["Matched", "Missing"],
         values=[matched_count, missing_count],
-        hole=0.6,
-        marker=dict(colors=[GREEN, RED], line=dict(width=0)),
+        hole=0.72,
+        marker=dict(colors=[MATCHED_COLOR, MISSING_COLOR], line=dict(width=0)),
         textinfo="label+percent",
         texttemplate=(
             ["%{label}<br>%{percent}", ""]
@@ -112,11 +116,11 @@ def plot_batch_chart(batch_results: list) -> go.Figure:
     full_titles = [result["title"] for result in batch_results]
     titles = [title.split("@", 1)[0].strip() for title in full_titles]
     series = [
-        ("TF-IDF", [result["tfidf"] for result in batch_results], TFIDF),
-        ("Keywords", [result["kw"] for result in batch_results], KEYWORDS),
-        ("Semantic", [result["semantic"] for result in batch_results], ACCENT),
-        ("Skill coverage", [result["skill_coverage"] for result in batch_results], AMBER),
-        ("Overall", [result["overall"] for result in batch_results], GREEN),
+        ("TF-IDF", [result["tfidf"] for result in batch_results], METRIC_COLORS[0]),
+        ("Keywords", [result["kw"] for result in batch_results], METRIC_COLORS[1]),
+        ("Semantic", [result["semantic"] for result in batch_results], METRIC_COLORS[2]),
+        ("Skill coverage", [result["skill_coverage"] for result in batch_results], METRIC_COLORS[3]),
+        ("Overall", [result["overall"] for result in batch_results], METRIC_COLORS[4]),
     ]
     fig = go.Figure()
     for name, values, color in series:
