@@ -327,7 +327,7 @@ div[data-testid="stExpander"] summary:hover { color:var(--accent-2)!important; }
 .leaderboard-chip { display:inline-block; margin:2px 3px 2px 0; padding:3px 7px; border:1px solid var(--line); border-radius:999px; color:var(--text-2); background:var(--surface-2); font:500 .66rem/1.2 var(--font-mono); white-space:nowrap; }
 .leaderboard-chip.missing { color:var(--gap); border-color:var(--line); background:var(--surface-2); }
 .leaderboard-chip.optional { color:var(--text-3); border-color:var(--line); background:var(--surface-2); }
-.suggestion-bullet { display:flex; gap:0; align-items:baseline; margin:.35rem 0; color:var(--text-2); font-size:.78rem; font-weight:400; line-height:1.5; }
+.suggestion-bullet { margin:.35rem 0; color:var(--text-2); font-size:.78rem; font-weight:400; line-height:1.5; }
 .suggestion-bullet::before { content:"•"; color:var(--text-3); margin-right:.25rem; }
 .suggestion-name { color:var(--text); font-weight:600; }
 .suggestion-copy { font-weight:400; }
