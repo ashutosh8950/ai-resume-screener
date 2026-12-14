@@ -36,6 +36,7 @@ from resume_screener.ui_helpers import (
     build_batch_card_html,
     build_evidence_table_html,
     build_leaderboard_html,
+    build_missing_skills_html,
 )
 from resume_screener.visualizer import plot_batch_chart, plot_score_breakdown, plot_skill_chart
 
@@ -233,6 +234,7 @@ hr { border-color:var(--accent-a16)!important; }
                 border-radius:999px; padding:3px 11px; font-family:var(--font-mono); font-size:.76rem; display:inline-block; margin:3px; }
 .tag-missing  { background:rgba(244,114,182,.10); border:1px solid rgba(244,114,182,.36); color:#f9a8d4;
                 border-radius:999px; padding:3px 11px; font-family:var(--font-mono); font-size:.76rem; display:inline-block; margin:3px; }
+.optional-note { display:block; margin-top:.35rem; color:var(--text-3); font:500 .72rem/1.35 var(--font-mono); }
 .tag-semantic  { background:var(--accent-a16); border:1px solid var(--accent-a50); color:#d8b4fe;
                 border-radius:999px; padding:3px 11px; font-family:var(--font-mono); font-size:.76rem; display:inline-block; margin:3px; }
 .batch-row { display:grid; gap:.65rem; min-width:0; margin-bottom:.8rem; padding:1rem; border:1px solid var(--line); border-radius:var(--r-lg); background:var(--surface); }
@@ -252,6 +254,7 @@ hr { border-color:var(--accent-a16)!important; }
 .batch-scale-label-100 { right:0; transform:none!important; }
 .batch-metrics { display:flex; flex-wrap:wrap; gap:.35rem .8rem; color:var(--text-3); font:500 .62rem/1.35 var(--font-mono); }
 .batch-metrics b { color:var(--text-2); font-weight:500; }
+.batch-optional { color:var(--text-3); font:500 .62rem/1.35 var(--font-mono); }
 .stTextArea textarea, .stTextInput input, [data-baseweb="input"] input { background:var(--surface)!important; color:var(--text)!important; border:1px solid var(--line)!important; border-radius:var(--r-md)!important; font-size:.85rem!important; transition:border-color .2s ease, box-shadow .2s ease; }
 .stTextArea [data-baseweb="base-input"], .stTextInput [data-baseweb="base-input"], [data-baseweb="input"] { background:var(--surface)!important; border-color:var(--line)!important; }
 .stTextArea textarea::placeholder, .stTextInput input::placeholder { color:var(--text-2)!important; opacity:1!important; }
@@ -322,6 +325,7 @@ div[data-testid="stExpander"] summary:hover { color:var(--accent-2)!important; }
 .leaderboard-missing { min-width:0; }
 .leaderboard-chip { display:inline-block; margin:2px 3px 2px 0; padding:3px 7px; border:1px solid var(--line); border-radius:999px; color:var(--text-2); background:var(--surface-2); font:500 .66rem/1.2 var(--font-mono); white-space:nowrap; }
 .leaderboard-chip.missing { color:var(--gap); border-color:var(--line); background:var(--surface-2); }
+.leaderboard-chip.optional { color:var(--text-3); border-color:var(--line); background:var(--surface-2); }
 .suggestion-bullet { display:flex; gap:.25rem; align-items:baseline; margin:.35rem 0; color:var(--text-2); font-size:.78rem; font-weight:400; line-height:1.5; }
 .suggestion-bullet::before { content:"•"; color:var(--text-3); margin-right:.25rem; }
 .suggestion-name { color:var(--text); font-weight:600; }
@@ -624,8 +628,10 @@ with tab1:
                 matched_content = tags or "<span class='tag-missing'>None detected</span>"
                 st.markdown(f'<div class="skill-panel result-reveal reveal-delay-5"><div class="skill-panel-title">Matched skills</div>{matched_content}</div>', unsafe_allow_html=True)
             with sk2:
-                tags = " ".join([f"<span class='tag-missing'>{html.escape(s)}</span>" for s in results["missing_skills"]])
-                missing_content = tags or "<span class='tag-matched'>All covered!</span>"
+                missing_content = build_missing_skills_html(
+                    results["missing_skills"],
+                    results.get("optional_missing_skills"),
+                )
                 st.markdown(f'<div class="skill-panel result-reveal reveal-delay-5"><div class="skill-panel-title">Missing skills</div>{missing_content}</div>', unsafe_allow_html=True)
 
             st.markdown('<div class="section-kicker">Action plan</div><div class="dashboard-heading">Improvement suggestions</div><p class="dashboard-copy">Turn the detected gaps into concrete resume improvements.</p>', unsafe_allow_html=True)
@@ -773,6 +779,7 @@ with tab2:
                         "missing": len(r["missing_skills"]),
                         "matched_list": r["matched_skills"],
                         "missing_list": r["missing_skills"],
+                        "optional_missing_skills": r["optional_missing_skills"],
                     })
                 progress.progress((idx + 1) / len(filled), text=f"Analyzed {idx+1}/{len(filled)}")
 
@@ -827,8 +834,13 @@ with tab2:
                 st.markdown(tags or "<span class='tag-missing'>None</span>", unsafe_allow_html=True)
             with bc2:
                 st.markdown("**Missing Skills**")
-                tags = " ".join([f"<span class='tag-missing'>{html.escape(s)}</span>" for s in best["missing_list"]])
-                st.markdown(tags or "<span class='tag-matched'>All covered!</span>", unsafe_allow_html=True)
+                st.markdown(
+                    build_missing_skills_html(
+                        best["missing_list"],
+                        best.get("optional_missing_skills"),
+                    ),
+                    unsafe_allow_html=True,
+                )
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -923,6 +935,7 @@ with tab3:
                                 "partial_count": len(analysis["partial_matches"]),
                                 "gaps_count": len(analysis["gaps"]),
                                 "top_missing_skills": ", ".join(analysis["missing_skills"][:3]),
+                                "optional_missing_skills": analysis["optional_missing_skills"],
                                 "mode": "semantic" if analysis["embeddings_used"] else "fallback",
                             }
                             rows.append(row)
