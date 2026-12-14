@@ -9,19 +9,13 @@ AMBER = "#fbbf24"
 RED = "#f472b6"
 TEXT = "#f7f3ff"
 TEXT_MUTED = "#8f849e"
-METRIC_COLORS = (
-    "rgba(143,132,158,.75)",
-    "rgba(168,85,247,.75)",
-    "rgba(251,191,36,.75)",
-    "rgba(244,114,182,.75)",
-    "rgba(110,231,183,.75)",
-)
-SCORE_METRIC_COLORS = (
-    METRIC_COLORS[0],
-    METRIC_COLORS[3],
-    METRIC_COLORS[1],
-    METRIC_COLORS[4],
-)
+METRIC_COLORS = {
+    "tfidf": "rgba(143,132,158,.75)",
+    "semantic": "rgba(168,85,247,.75)",
+    "skill_coverage": "rgba(251,191,36,.75)",
+    "keyword": "rgba(244,114,182,.75)",
+    "overall": "rgba(110,231,183,.75)",
+}
 MATCHED_COLOR = "rgba(110,231,183,.75)"
 MISSING_COLOR = "rgba(244,114,182,.75)"
 FONT_DISPLAY = '"Newsreader", Georgia, "Times New Roman", serif'
@@ -53,7 +47,12 @@ def plot_score_breakdown(tfidf: int, keyword: int, semantic: int, overall: int) 
         x=values,
         y=labels,
         orientation="h",
-        marker=dict(color=SCORE_METRIC_COLORS, line=dict(width=0)),
+        marker=dict(color=(
+            METRIC_COLORS["tfidf"],
+            METRIC_COLORS["keyword"],
+            METRIC_COLORS["semantic"],
+            METRIC_COLORS["overall"],
+        ), line=dict(width=0)),
         text=[f"{value}%" for value in values],
         textposition="outside",
         textfont=dict(color=TEXT, size=12),
@@ -122,11 +121,11 @@ def plot_batch_chart(batch_results: list) -> go.Figure:
     full_titles = [result["title"] for result in batch_results]
     titles = [title.split("@", 1)[0].strip() for title in full_titles]
     series = [
-        ("TF-IDF", [result["tfidf"] for result in batch_results], METRIC_COLORS[0]),
-        ("Keywords", [result["kw"] for result in batch_results], METRIC_COLORS[1]),
-        ("Semantic", [result["semantic"] for result in batch_results], METRIC_COLORS[2]),
-        ("Skill coverage", [result["skill_coverage"] for result in batch_results], METRIC_COLORS[3]),
-        ("Overall", [result["overall"] for result in batch_results], METRIC_COLORS[4]),
+        ("TF-IDF", [result["tfidf"] for result in batch_results], METRIC_COLORS["tfidf"]),
+        ("Keywords", [result["kw"] for result in batch_results], METRIC_COLORS["keyword"]),
+        ("Semantic", [result["semantic"] for result in batch_results], METRIC_COLORS["semantic"]),
+        ("Skill coverage", [result["skill_coverage"] for result in batch_results], METRIC_COLORS["skill_coverage"]),
+        ("Overall", [result["overall"] for result in batch_results], METRIC_COLORS["overall"]),
     ]
     fig = go.Figure()
     for name, values, color in series:

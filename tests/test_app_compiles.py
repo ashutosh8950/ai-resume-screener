@@ -43,15 +43,16 @@ def test_result_block_contains_overall_tier_and_tick_labels():
     assert ">65</span>" in app_source
 
 
-def test_suggestion_punctuation_has_no_space_after_bold_name():
+def test_suggestion_markup_uses_no_gap_and_shared_builder():
     app_source = (Path(__file__).resolve().parents[1] / "app.py").read_text(encoding="utf-8")
 
-    assert 'copy = f":{html.escape(item[\'tip\'])}"' in app_source
-    assert 'copy = f":{html.escape(item[\'suggestion\'])}"' in app_source
-    assert 'f";{verbs[index % len(verbs)]}' in app_source
-    assert 'copy = f": {html.escape(item[\'tip\'])}"' not in app_source
-    assert 'copy = f": {html.escape(item[\'suggestion\'])}"' not in app_source
-    assert 'f"; {verbs[index % len(verbs)]}' not in app_source
+    assert ".suggestion-bullet { margin:.35rem 0;" in app_source
+    assert ".suggestion-bullet { display:flex" not in app_source
+    assert ".suggestion-bullet { display:grid" not in app_source
+    assert "build_suggestion_bullet_html(name, copy)" in app_source
+    assert 'copy = f": {item[\'tip\']}"' in app_source
+    assert 'copy = f": {item[\'suggestion\']}"' in app_source
+    assert 'f"; {verbs[index % len(verbs)]}' in app_source
 
 
 def test_analysis_labels_describe_evidence_and_heuristic_cutoffs():

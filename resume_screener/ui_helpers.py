@@ -25,6 +25,15 @@ def _optional_skills_text(skills: list[str]) -> str:
     return html.escape(", ".join(str(skill) for skill in skills))
 
 
+def build_suggestion_bullet_html(name: str, copy: str) -> str:
+    """Build one escaped suggestion bullet with punctuation adjacent to its name."""
+    return (
+        '<div class="suggestion-bullet">'
+        f'<strong class="suggestion-name">{html.escape(name)}</strong>'
+        f'<span class="suggestion-copy">{html.escape(copy)}</span></div>'
+    )
+
+
 def build_missing_skills_html(
     missing_skills: list[str],
     optional_missing_skills: list[str] | None = None,
