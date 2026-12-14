@@ -1,9 +1,13 @@
+import html
+import re
+
 import resume_screener.ui_helpers as ui_helpers
 from resume_screener.config import MATCH_THRESHOLDS
 from resume_screener.ui_helpers import (
     build_analysis_notices,
     build_evidence_table_html,
     build_missing_skills_html,
+    build_suggestion_bullet_html,
 )
 
 
@@ -44,6 +48,29 @@ def test_missing_skills_html_escapes_optional_dynamic_text():
 
     assert "<script>" not in rendered
     assert "&lt;script&gt;alert(1)&lt;/script&gt;" in rendered
+
+
+def test_suggestion_bullet_text_has_exact_punctuation_spacing():
+    partial = build_suggestion_bullet_html(
+        "REST APIs",
+        "; strengthen “REST APIs” by adding Kubernetes",
+    )
+    gap = build_suggestion_bullet_html("Kubernetes", ": Add a project example")
+
+    partial_text = re.sub(r"<[^>]+>", "", html.unescape(partial))
+    gap_text = re.sub(r"<[^>]+>", "", html.unescape(gap))
+
+    assert partial_text == "REST APIs; strengthen “REST APIs” by adding Kubernetes"
+    assert gap_text == "Kubernetes: Add a project example"
+
+
+def test_suggestion_bullet_escapes_special_characters_in_name_and_copy():
+    rendered = build_suggestion_bullet_html("<REST APIs>", ": Add <Kubernetes>")
+
+    assert "&lt;REST APIs&gt;" in rendered
+    assert "&lt;Kubernetes&gt;" in rendered
+    assert "<REST APIs>" not in rendered
+    assert "<Kubernetes>" not in rendered
 
 
 def test_evidence_table_html_is_compact_safe_and_complete():

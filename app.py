@@ -37,6 +37,7 @@ from resume_screener.ui_helpers import (
     build_evidence_table_html,
     build_leaderboard_html,
     build_missing_skills_html,
+    build_suggestion_bullet_html,
 )
 from resume_screener.visualizer import plot_batch_chart, plot_score_breakdown, plot_skill_chart
 
@@ -326,7 +327,7 @@ div[data-testid="stExpander"] summary:hover { color:var(--accent-2)!important; }
 .leaderboard-chip { display:inline-block; margin:2px 3px 2px 0; padding:3px 7px; border:1px solid var(--line); border-radius:999px; color:var(--text-2); background:var(--surface-2); font:500 .66rem/1.2 var(--font-mono); white-space:nowrap; }
 .leaderboard-chip.missing { color:var(--gap); border-color:var(--line); background:var(--surface-2); }
 .leaderboard-chip.optional { color:var(--text-3); border-color:var(--line); background:var(--surface-2); }
-.suggestion-bullet { display:flex; gap:.25rem; align-items:baseline; margin:.35rem 0; color:var(--text-2); font-size:.78rem; font-weight:400; line-height:1.5; }
+.suggestion-bullet { display:flex; gap:0; align-items:baseline; margin:.35rem 0; color:var(--text-2); font-size:.78rem; font-weight:400; line-height:1.5; }
 .suggestion-bullet::before { content:"•"; color:var(--text-3); margin-right:.25rem; }
 .suggestion-name { color:var(--text); font-weight:600; }
 .suggestion-copy { font-weight:400; }
@@ -659,25 +660,23 @@ with tab1:
                 st.markdown(f"**{html.escape(title)}**")
                 for index, item in enumerate(items):
                     if section == "missing_skills":
-                        name = html.escape(item["skill"])
-                        copy = f":{html.escape(item['tip'])}"
+                        name = item["skill"]
+                        copy = f": {item['tip']}"
                     elif section == "partial_matches":
                         verbs = ("strengthen", "clarify", "make more specific")
-                        name = html.escape(item["requirement"].rstrip("."))
+                        name = item["requirement"].rstrip(".")
                         copy = (
-                            f";{verbs[index % len(verbs)]} “{html.escape(item['evidence'])}” "
-                            f"by adding {html.escape(item['suggestion'])}"
+                            f"; {verbs[index % len(verbs)]} “{item['evidence']}” "
+                            f"by adding {item['suggestion']}"
                         )
                     elif section == "gaps":
-                        name = html.escape(item["requirement"].strip().rstrip("."))
-                        copy = f":{html.escape(item['suggestion'])}"
+                        name = item["requirement"].strip().rstrip(".")
+                        copy = f": {item['suggestion']}"
                     else:
                         name = ""
-                        copy = html.escape(item)
+                        copy = item
                     st.markdown(
-                        '<div class="suggestion-bullet">'
-                        f'<span class="suggestion-name">{name}</span>'
-                        f'<span class="suggestion-copy">{copy}</span></div>',
+                        build_suggestion_bullet_html(name, copy),
                         unsafe_allow_html=True,
                     )
 
