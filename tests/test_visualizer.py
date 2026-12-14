@@ -2,6 +2,7 @@ from resume_screener.visualizer import (
     MATCHED_COLOR,
     METRIC_COLORS,
     MISSING_COLOR,
+    SCORE_METRIC_COLORS,
     plot_batch_chart,
     plot_score_breakdown,
     plot_skill_chart,
@@ -39,7 +40,9 @@ def test_metric_charts_use_muted_neutral_accent_palette():
         "overall": 80,
     }])
 
-    assert score_figure.data[0].marker.color == METRIC_COLORS[:4]
+    assert score_figure.data[0].marker.color == SCORE_METRIC_COLORS
     assert [trace.marker.color for trace in batch_figure.data] == list(METRIC_COLORS)
+    assert len(set(METRIC_COLORS)) == len(METRIC_COLORS)
+    assert score_figure.layout.yaxis.automargin is True
     assert score_figure.layout.paper_bgcolor == "rgba(0,0,0,0)"
     assert batch_figure.layout.paper_bgcolor == "rgba(0,0,0,0)"

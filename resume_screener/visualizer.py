@@ -12,9 +12,15 @@ TEXT_MUTED = "#8f849e"
 METRIC_COLORS = (
     "rgba(143,132,158,.75)",
     "rgba(168,85,247,.75)",
-    "rgba(181,109,247,.75)",
-    "rgba(194,133,248,.75)",
-    "rgba(207,157,249,.75)",
+    "rgba(251,191,36,.75)",
+    "rgba(244,114,182,.75)",
+    "rgba(110,231,183,.75)",
+)
+SCORE_METRIC_COLORS = (
+    METRIC_COLORS[0],
+    METRIC_COLORS[3],
+    METRIC_COLORS[1],
+    METRIC_COLORS[4],
 )
 MATCHED_COLOR = "rgba(110,231,183,.75)"
 MISSING_COLOR = "rgba(244,114,182,.75)"
@@ -47,7 +53,7 @@ def plot_score_breakdown(tfidf: int, keyword: int, semantic: int, overall: int) 
         x=values,
         y=labels,
         orientation="h",
-        marker=dict(color=METRIC_COLORS[:4], line=dict(width=0)),
+        marker=dict(color=SCORE_METRIC_COLORS, line=dict(width=0)),
         text=[f"{value}%" for value in values],
         textposition="outside",
         textfont=dict(color=TEXT, size=12),
@@ -56,7 +62,7 @@ def plot_score_breakdown(tfidf: int, keyword: int, semantic: int, overall: int) 
     fig.update_layout(
         **_base("Score Breakdown"),
         xaxis=dict(range=[0, 120], showgrid=False, zeroline=False, showticklabels=False),
-        yaxis=dict(showgrid=False, color=TEXT),
+        yaxis=dict(showgrid=False, color=TEXT, automargin=True),
         bargap=0.35,
         height=240,
     )
