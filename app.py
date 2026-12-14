@@ -660,17 +660,17 @@ with tab1:
                 for index, item in enumerate(items):
                     if section == "missing_skills":
                         name = html.escape(item["skill"])
-                        copy = f": {html.escape(item['tip'])}"
+                        copy = f":{html.escape(item['tip'])}"
                     elif section == "partial_matches":
                         verbs = ("strengthen", "clarify", "make more specific")
                         name = html.escape(item["requirement"].rstrip("."))
                         copy = (
-                            f"; {verbs[index % len(verbs)]} “{html.escape(item['evidence'])}” "
+                            f";{verbs[index % len(verbs)]} “{html.escape(item['evidence'])}” "
                             f"by adding {html.escape(item['suggestion'])}"
                         )
                     elif section == "gaps":
                         name = html.escape(item["requirement"].strip().rstrip("."))
-                        copy = f": {html.escape(item['suggestion'])}"
+                        copy = f":{html.escape(item['suggestion'])}"
                     else:
                         name = ""
                         copy = html.escape(item)
