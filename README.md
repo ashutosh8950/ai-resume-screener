@@ -13,21 +13,21 @@ Gemini suggestions are optional. Add a free Gemini API key in the sidebar for th
 ## Features
 
 - **Free semantic embeddings:** FastEmbed runs the lite MiniLM profile locally through ONNX Runtime, without a paid embedding API.
-- **Requirement-to-evidence matching:** requirements are classified into Strong, Partial, and Gaps tables with the best matching resume evidence and match rationale.
+- **Requirement-to-evidence matching:** requirements are classified into Strong, Partial, and Gaps evidence rows with the best matching resume passage and match rationale.
 - **Skill-gap analysis:** see required technical skills found in the resume and skills that appear to be missing.
 - **Rule-based suggestions by default:** deterministic suggestions are available without Gemini and remain the fallback when a Gemini request fails. Optional Gemini suggestions use a key provided per session.
-- **Batch Mode:** use one resume, pasted or uploaded once, against 2 to 6 job descriptions. The app ranks the jobs by overall score and shows a skill comparison and deeper skill-gap view for the best match.
-- **Bulk Resumes:** upload up to 10 PDF resumes (5 MB each) against one job description to get a ranked table with overall and semantic scores, skill coverage, strong/partial/gap counts, and top missing skills; inspect per-resume evidence details and export CSV with spreadsheet-formula-injection protection.
+- **Batch Mode:** use one resume, pasted or uploaded once, against 2 to 6 job descriptions. The app ranks roles as cards by overall score and shows skill metrics; expand a role to inspect matched and missing skills.
+- **Bulk Resumes:** upload up to 10 PDF resumes (5 MB each) against one job description to get ranked cards with overall and semantic scores, skill coverage, strong/partial/gap counts, and top missing skills; inspect per-resume evidence details and export CSV with spreadsheet-formula-injection protection.
 - **PDF input:** upload a resume PDF up to the configured size and page limits, or paste resume text.
 - **Memory-aware embedding fallback:** embeddings are skipped when the configured 192 MB free-memory guard is triggered; skill/keyword/TF-IDF fallback scoring is used.
 
 ### UI
 
-- Dark theme with a purple accent, animated score ring, and animated score tiles.
-- Evidence tables with score bars and a styled Bulk Resumes leaderboard.
-- Per-job skill chips in Batch Mode.
-- Scanning spinner during analysis.
-- Job-description text cleanup for pasted bullet glyphs.
+- Newsreader serif display type and IBM Plex Mono support a restrained dark interface.
+- The result profile pairs the overall score with a 0–100 scale and cutoff ticks at 40 and 65.
+- Evidence rows show the best matching passage on a 0–1 cosine scale with markers for the configured Partial and Strong thresholds.
+- Batch and Bulk results use ranked cards with compact metric ledgers; charts use a muted palette.
+- The skill-gap panel notes missing skills from Preferred sections that are optional and not counted as required skills.
 
 ## How scoring works
 
@@ -61,7 +61,7 @@ If embeddings are disabled, unavailable, or skipped because of memory pressure, 
 - **Skill coverage** uses 121 technical entries from the fixed vocabulary (133 total entries in `skills.json`, including soft skills). Skills outside the technical vocabulary are not counted; Kafka and GraphQL are absent. Explicit `or`, `and/or`, and `/` connect alternatives, so any one alternative is enough. A list introduced by `e.g.`, `such as`, or `for example` is treated as one group of examples, but those example-list skills do not count toward skill coverage; these lines are optional (half weight) in semantic coverage. Commas and plain `and` make each listed skill separately required. In a mixed expression such as "Python or Java and SQL", the `and` ends the alternative group, leaving SQL separately required.
 - **Language and files.** There is no language detection or multilingual evaluation; keyword matching and tokenization are English-oriented. Scanned/image-only PDFs are rejected because only selectable text is supported. Default limits are 5 MB, 10 pages, and 20,000 characters.
 - **Gemini (optional).** When a key is provided, Gemini receives a short structured summary containing missing skills, partial requirement text with brief evidence snippets, gap requirement text, and the keyword score. The full resume and job description are not sent.
-- **Tests.** The standard suite reports 111 passed and 1 skipped. The skipped test runs the real BGE model and is opt-in (`RUN_SLOW_TESTS=1`); CI does not set that variable. Fixture analyzer tests use mocked embedding vectors.
+- **Tests.** The standard suite reports 125 passed and 1 skipped. The skipped test runs the real BGE model and is opt-in (`RUN_SLOW_TESTS=1`); CI does not set that variable. Fixture analyzer tests use mocked embedding vectors.
 - **Hosting.** The live demo may sleep when idle; waking can take 1-2 minutes.
 
 ## Tech stack
@@ -110,7 +110,7 @@ python -m ruff check .
 python -m pytest -q
 ```
 
-CI runs the lint command before pytest. The suite currently has 111 passing tests and 1 skipped.
+CI runs the lint command before pytest. The suite currently has 125 passing tests and 1 skipped.
 
 ## Deployment (Render)
 
