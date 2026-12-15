@@ -46,7 +46,8 @@
     {"name": "spacy", "aliases": ["spa cy"]},
     {"name": "nltk", "aliases": []},
     {"name": "langchain", "aliases": []},
-    {"name": "jupyter", "aliases": ["jupyter notebook"]}
+    {"name": "jupyter", "aliases": ["jupyter notebook"]},
+    {"name": "pytest", "aliases": []}
   ],
   "ml_ai": [
     {"name": "machine learning", "aliases": ["ml", "machine-learning"]},

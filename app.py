@@ -615,7 +615,10 @@ with tab1:
                 )
             with ch2:
                 st.plotly_chart(
-                    plot_skill_chart(results["matched_skills"], results["missing_skills"]),
+                    plot_skill_chart(
+                        results["matched_skill_group_count"],
+                        results["required_skill_group_count"] - results["matched_skill_group_count"],
+                    ),
                     use_container_width=True,
                     config={"displayModeBar": False},
                 )

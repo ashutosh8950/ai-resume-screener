@@ -180,10 +180,13 @@ class ResumeAnalyzer:
             if not set(group).intersection(resume_skills)
             for skill in group
         ))
+        matched_skill_group_count = sum(
+            bool(set(group).intersection(resume_skills)) for group in required_skill_groups
+        )
+        required_skill_group_count = len(required_skill_groups)
         skill_coverage = (
-            sum(bool(set(group).intersection(resume_skills)) for group in required_skill_groups)
-            / len(required_skill_groups)
-            if required_skill_groups else 0.0
+            matched_skill_group_count / required_skill_group_count
+            if required_skill_group_count else 0.0
         )
         if embeddings_used:
             overall = round(
@@ -221,6 +224,8 @@ class ResumeAnalyzer:
                         "required_technical_skill_groups": required_skill_groups,
             "matched_technical_skills": matched_technical_skills,
             "missing_technical_skills": missing_technical_skills,
+            "matched_skill_group_count": matched_skill_group_count,
+            "required_skill_group_count": required_skill_group_count,
             "soft_skills_detected": [
                 skill for skill in jd_skills if skill not in required_technical_skills
             ],
