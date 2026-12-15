@@ -13,6 +13,7 @@ from resume_screener.config import (
     TFIDF_WEIGHT,
 )
 from resume_screener.skills import extract_skills
+from resume_screener.visualizer import plot_skill_chart
 
 
 def test_tokenize_keeps_complete_punctuation_tokens():
@@ -891,3 +892,66 @@ def test_analyze_scores_only_filtered_requirement_text(monkeypatch):
     assert scored_jd["tfidf"] == "Build reliable Python web applications for customers."
     assert results["requirement_count"] == 1
     assert results["raw_jd_token_count"] > results["jd_token_count"]
+
+
+def test_pytest_is_recognised_in_job_description_and_resume(monkeypatch):
+    monkeypatch.setattr(analyzer_module, "EMBEDDINGS_ENABLED", False)
+
+    assert "pytest" in extract_skills("Wrote unit tests with pytest for the billing service.")
+    result = ResumeAnalyzer().analyze(
+        "Skills:\nPython, pytest, Docker",
+        "Requirements:\nExperience writing tests with pytest.\nPython required.",
+    )
+
+    assert "pytest" in result["required_technical_skills"]
+    assert "pytest" in result["matched_skills"]
+
+
+def test_donut_counts_follow_analyzer_group_counts_for_or_group(monkeypatch):
+    monkeypatch.setattr(analyzer_module, "EMBEDDINGS_ENABLED", False)
+    result = ResumeAnalyzer().analyze(
+        "Python developer. Built APIs with FastAPI and Flask. Used Docker.",
+        "Requirements:\nPython required.\nExperience with FastAPI or Flask.\nKubernetes required.",
+    )
+
+    matched_groups = result["matched_skill_group_count"]
+    required_groups = result["required_skill_group_count"]
+    assert required_groups == 3
+    assert matched_groups == 2
+    assert result["skill_coverage"] == pytest.approx(matched_groups / required_groups)
+    # Counting matched skill names would over-count the alternative group (3 names vs 2 groups).
+    assert len(result["matched_skills"]) == 3
+
+    figure = plot_skill_chart(matched_groups, required_groups - matched_groups)
+    values = list(figure.data[0].values)
+    assert values == [matched_groups, required_groups - matched_groups]
+    assert values[0] / sum(values) == pytest.approx(result["skill_coverage"])
+    assert figure.layout.annotations[0].text == f"{matched_groups}/{required_groups}"
+
+
+def test_optional_skills_do_not_change_donut_counts(monkeypatch):
+    monkeypatch.setattr(analyzer_module, "EMBEDDINGS_ENABLED", False)
+    resume = "Python developer with FastAPI experience."
+    base = ResumeAnalyzer().analyze(
+        resume,
+        "Requirements:\nPython required.\nFastAPI or Flask experience.",
+    )
+    with_optional = ResumeAnalyzer().analyze(
+        resume,
+        "Requirements:\nPython required.\nFastAPI or Flask experience.\nPreferred: Kubernetes.",
+    )
+
+    assert "kubernetes" in with_optional["optional_missing_skills"]
+    assert with_optional["required_skill_group_count"] == base["required_skill_group_count"]
+    assert with_optional["matched_skill_group_count"] == base["matched_skill_group_count"]
+    assert with_optional["skill_coverage"] == base["skill_coverage"]
+
+    base_figure = plot_skill_chart(
+        base["matched_skill_group_count"],
+        base["required_skill_group_count"] - base["matched_skill_group_count"],
+    )
+    optional_figure = plot_skill_chart(
+        with_optional["matched_skill_group_count"],
+        with_optional["required_skill_group_count"] - with_optional["matched_skill_group_count"],
+    )
+    assert list(base_figure.data[0].values) == list(optional_figure.data[0].values)

@@ -68,9 +68,7 @@ def plot_score_breakdown(tfidf: int, keyword: int, semantic: int, overall: int) 
     return fig
 
 
-def plot_skill_chart(matched: list, missing: list) -> go.Figure:
-    matched_count = len(matched)
-    missing_count = len(missing)
+def plot_skill_chart(matched_count: int, missing_count: int) -> go.Figure:
     if matched_count == 0 and missing_count == 0:
         fig = go.Figure()
         fig.update_layout(
