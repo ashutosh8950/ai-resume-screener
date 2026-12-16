@@ -106,3 +106,25 @@ def test_build_ranked_csv_uses_ascii_headers_and_sanitizes_text_cells():
     assert tuple(rows[0]) == CSV_COLUMNS
     assert rows[0]["file_name"].startswith("'=")
     assert rows[0]["top_missing_skills"] == "'@SUM(A1)"
+
+
+def test_build_ranked_csv_does_not_export_resume_text_or_evidence():
+    csv_text = build_ranked_csv([{
+        "rank": 1,
+        "file_name": "rahul-sample.pdf",
+        "overall_pct": 80,
+        "resume_text": (
+            "rahul.sample@example.com +91 90000 00000 "
+            "linkedin.com/in/rahul-sample github.com/rahul-sample www.example.com"
+        ),
+        "evidence": "rahul.sample@example.com",
+    }])
+
+    for contact in (
+        "rahul.sample@example.com",
+        "+91 90000 00000",
+        "linkedin.com/in/rahul-sample",
+        "github.com/rahul-sample",
+        "www.example.com",
+    ):
+        assert contact not in csv_text
