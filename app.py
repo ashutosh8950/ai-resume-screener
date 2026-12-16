@@ -37,7 +37,9 @@ from resume_screener.ui_helpers import (
     build_evidence_table_html,
     build_leaderboard_html,
     build_missing_skills_html,
+    build_resume_preview_text,
     build_suggestion_bullet_html,
+    redact_evidence_pairs,
 )
 from resume_screener.visualizer import plot_batch_chart, plot_score_breakdown, plot_skill_chart
 
@@ -451,7 +453,7 @@ with tab1:
                 if resume_text:
                     st.success(f"✅ Extracted {len(resume_text.split())} words from {pages} page(s)")
                     with st.expander("Preview extracted text"):
-                        st.text(resume_text[:800] + ("..." if len(resume_text) > 800 else ""))
+                        st.text(build_resume_preview_text(resume_text))
         else:
             resume_text = st.text_area("", height=280,
                 placeholder="Paste your resume text here...", key="resume_ta",
@@ -696,7 +698,7 @@ with tab1:
                     "raw_jd_tokens":      results["raw_jd_token_count"],
                     "filtered_requirements": results["requirement_count"],
                     "ignored_lines":      len(results["ignored_lines"]),
-                    "raw_match_scores":   results["raw_match_scores"],
+                    "raw_match_scores":   redact_evidence_pairs(results["raw_match_scores"]),
                     "matched_skills":     len(results["matched_skills"]),
                     "missing_skills":     len(results["missing_skills"]),
                     "required_technical_skills": results["required_technical_skills"],

@@ -5,6 +5,7 @@ import json
 import requests
 
 from resume_screener.config import GEMINI_MODEL
+from resume_screener.text_utils import redact_contact_info
 
 
 REQUEST_TIMEOUT_SECONDS = 20
@@ -30,13 +31,13 @@ def _analysis_summary(analysis: dict) -> dict:
         ))[:_MAX_ITEMS_PER_SECTION],
         "partial_requirements": [
             {
-                "requirement": item.get("requirement", "")[:240],
-                "evidence": item.get("evidence", "")[:240],
+                "requirement": redact_contact_info(item.get("requirement", ""))[:240],
+                "evidence": redact_contact_info(item.get("evidence", ""))[:240],
             }
             for item in analysis.get("partial_matches", [])[:_MAX_ITEMS_PER_SECTION]
         ],
         "gaps": [
-            {"requirement": item.get("requirement", "")[:240]}
+            {"requirement": redact_contact_info(item.get("requirement", ""))[:240]}
             for item in analysis.get("gaps", [])[:_MAX_ITEMS_PER_SECTION]
         ],
         "keyword_score": analysis.get("keyword_score", 0.0),

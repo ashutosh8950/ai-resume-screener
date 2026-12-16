@@ -306,6 +306,36 @@ def test_fixture_analyzer_score_uses_phase_3a_2_weights(monkeypatch):
     assert result["overall_score"] == pytest.approx(expected, abs=1e-4)
 
 
+def test_output_redaction_does_not_change_origin_main_fallback_scores(monkeypatch):
+    monkeypatch.setattr(analyzer_module, "EMBEDDINGS_ENABLED", False)
+    analyzer = ResumeAnalyzer()
+    metrics = ("overall_score", "skill_coverage", "keyword_score", "tfidf_score")
+    fixture_expected = {
+        "overall_score": 0.3459,
+        "skill_coverage": 0.5454545454545454,
+        "keyword_score": 0.21818181818181817,
+        "tfidf_score": 0.07431279147973441,
+    }
+    fake_resume = """Rahul Sample
+Email: rahul.sample@example.com
+Phone: +91 90000 00000
+Links: linkedin.com/in/rahul-sample github.com/rahul-sample www.example.com
+Python developer with reporting experience."""
+    fake_jd = "Required qualifications: Python developer with reporting experience."
+    fake_expected = {
+        "overall_score": 0.8113,
+        "skill_coverage": 1.0,
+        "keyword_score": 1.0,
+        "tfidf_score": 0.24524031147210879,
+    }
+
+    fixture_result = analyzer.analyze(SAMPLE_RESUME, SAMPLE_JD)
+    fake_result = analyzer.analyze(fake_resume, fake_jd)
+
+    assert {key: fixture_result[key] for key in metrics} == fixture_expected
+    assert {key: fake_result[key] for key in metrics} == fake_expected
+
+
 @pytest.mark.slow
 @pytest.mark.skipif(os.getenv("RUN_SLOW_TESTS") != "1", reason="set RUN_SLOW_TESTS=1 to use the real BGE model")
 def test_real_model_fixture_analysis_reports_scores_and_groups():

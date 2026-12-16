@@ -1,14 +1,19 @@
 import html
+import math
 import re
 from pathlib import Path
 
+from resume_screener import analyzer as analyzer_module, embeddings
+from resume_screener.analyzer import ResumeAnalyzer
 import resume_screener.ui_helpers as ui_helpers
 from resume_screener.config import MATCH_THRESHOLDS
 from resume_screener.ui_helpers import (
     build_analysis_notices,
     build_evidence_table_html,
     build_missing_skills_html,
+    build_resume_preview_text,
     build_suggestion_bullet_html,
+    redact_evidence_pairs,
 )
 
 
@@ -159,3 +164,83 @@ def test_evidence_marker_position_uses_lite_thresholds(monkeypatch):
         f'<span class="evidence-scale-marker evidence-scale-marker-partial" '
         f'style="left:{marker_left:.1f}%"></span>'
     ) in rendered
+
+
+def test_unheaded_fake_resume_evidence_html_redacts_contacts_after_matching(monkeypatch):
+    class FakeEmbeddingModel:
+        def embed(self, texts):
+            for text in texts:
+                if any(value in text.lower() for value in (
+                    "rahul.sample@example.com",
+                    "+91 90000 00000",
+                    "linkedin.com/in/rahul-sample",
+                    "github.com/rahul-sample",
+                    "www.example.com",
+                )):
+                    yield [0.30, math.sqrt(1 - 0.30**2)]
+                else:
+                    yield [1.0, 0.0]
+
+    monkeypatch.setattr(analyzer_module, "EMBEDDINGS_ENABLED", True)
+    monkeypatch.setattr(embeddings, "get_embedding_model", lambda: FakeEmbeddingModel())
+    resume = """Rahul Sample
+Email: rahul.sample@example.com
+Phone: +91 90000 00000
+Links: linkedin.com/in/rahul-sample github.com/rahul-sample www.example.com
+Python developer with reporting experience."""
+    result = ResumeAnalyzer().analyze(
+        resume,
+        "Required qualifications: Python developer with reporting experience.",
+    )
+    evidence = result["partial_matches"][0]
+    rendered = build_evidence_table_html("Partial", [evidence])
+
+    assert "rahul.sample@example.com" in evidence["evidence"]
+    assert "rahul.sample@example.com" not in rendered
+    assert "+91 90000 00000" not in rendered
+    assert "90000" not in rendered
+    assert "linkedin.com/in/rahul-sample" not in rendered
+    assert "github.com/rahul-sample" not in rendered
+    assert "www.example.com" not in rendered
+    assert "[contact removed]" in rendered
+
+
+def test_evidence_redaction_returns_a_copy_and_keeps_scores_unchanged():
+    pair = {
+        "requirement": "Python developer",
+        "evidence": "Email: rahul.sample@example.com Python developer",
+        "score": 0.75,
+        "raw_score": 0.3,
+    }
+
+    redacted = redact_evidence_pairs([pair])[0]
+
+    assert redacted["evidence"] == "Email: [contact removed] Python developer"
+    assert redacted["score"] == pair["score"]
+    assert redacted["raw_score"] == pair["raw_score"]
+    assert pair["evidence"] == "Email: rahul.sample@example.com Python developer"
+
+
+def test_resume_preview_redacts_contacts_before_truncating():
+    preview = build_resume_preview_text(
+        "Email: rahul.sample@example.com Phone: +91 90000 00000 "
+        "linkedin.com/in/rahul-sample " + ("x" * 820),
+        max_chars=800,
+    )
+
+    assert "rahul.sample@example.com" not in preview
+    assert "+91 90000 00000" not in preview
+    assert "linkedin.com/in/rahul-sample" not in preview
+    assert preview.endswith("...")
+
+
+def test_suggestion_bullet_redacts_contact_text_from_model_or_rule_output():
+    rendered = build_suggestion_bullet_html(
+        "Python at rahul.sample@example.com",
+        ": Contact +91 90000 00000 at linkedin.com/in/rahul-sample",
+    )
+
+    assert "rahul.sample@example.com" not in rendered
+    assert "+91 90000 00000" not in rendered
+    assert "linkedin.com/in/rahul-sample" not in rendered
+    assert "[contact removed]" in rendered

@@ -69,6 +69,40 @@ def test_gemini_success_sends_only_structured_summary(monkeypatch):
     assert "job description" not in sent_text.lower()
 
 
+def test_gemini_request_redacts_fake_contact_details(monkeypatch):
+    calls = []
+
+    def mock_post(url, **kwargs):
+        calls.append((url, kwargs))
+        return _success_response()
+
+    monkeypatch.setattr(llm.requests, "post", mock_post)
+    analysis = {
+        "partial_matches": [{
+            "requirement": "Python developer +91 90000 00000",
+            "evidence": (
+                "Email: rahul.sample@example.com; LinkedIn: linkedin.com/in/rahul-sample; "
+                "GitHub: github.com/rahul-sample; www.example.com"
+            ),
+        }],
+        "gaps": [{"requirement": "Contact +91 90000 00000 for details"}],
+        "keyword_score": 0.5,
+    }
+
+    generate_gemini_suggestions(analysis, "fake-gemini-key")
+
+    sent_body = json.dumps(calls[0][1]["json"])
+    for contact in (
+        "rahul.sample@example.com",
+        "+91 90000 00000",
+        "linkedin.com/in/rahul-sample",
+        "github.com/rahul-sample",
+        "www.example.com",
+    ):
+        assert contact not in sent_body
+    assert "[contact removed]" in sent_body
+
+
 @pytest.mark.parametrize(
     ("status_code", "message"),
     [

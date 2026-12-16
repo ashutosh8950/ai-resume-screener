@@ -3,6 +3,7 @@
 import html
 
 from resume_screener.config import PARTIAL_MATCH_THRESHOLD, STRONG_MATCH_THRESHOLD
+from resume_screener.text_utils import redact_contact_info
 
 
 def build_analysis_notices(analysis: dict) -> tuple[str | None, str | None]:
@@ -25,8 +26,26 @@ def _optional_skills_text(skills: list[str]) -> str:
     return html.escape(", ".join(str(skill) for skill in skills))
 
 
+def redact_evidence_pairs(rows: list[dict]) -> list[dict]:
+    return [
+        {
+            **pair,
+            "requirement": redact_contact_info(str(pair.get("requirement") or "")),
+            "evidence": redact_contact_info(str(pair.get("evidence") or "")),
+        }
+        for pair in rows
+    ]
+
+
+def build_resume_preview_text(text: str, max_chars: int = 800) -> str:
+    redacted = redact_contact_info(text)
+    return redacted[:max_chars] + ("..." if len(redacted) > max_chars else "")
+
+
 def build_suggestion_bullet_html(name: str, copy: str) -> str:
     """Build one escaped suggestion bullet with punctuation adjacent to its name."""
+    name = redact_contact_info(name)
+    copy = redact_contact_info(copy)
     return (
         '<div class="suggestion-bullet">'
         f'<strong class="suggestion-name">{html.escape(name)}</strong>'
@@ -74,7 +93,7 @@ def build_evidence_table_html(title: str, rows: list[dict]) -> str:
     partial_left = PARTIAL_MATCH_THRESHOLD * 100
     strong_left = STRONG_MATCH_THRESHOLD * 100
     rendered_rows = []
-    for index, pair in enumerate(rows):
+    for index, pair in enumerate(redact_evidence_pairs(rows)):
         note_parts = [pair.get("status_reason", ""), f"cosine {pair['raw_score']:.2f}"]
         if pair.get("optional"):
             note_parts.insert(0, "Optional · weight 0.5")
